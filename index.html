@@ -11,27 +11,60 @@
   #topbar {
     flex: 0 0 auto;
     background: rgba(255,255,255,0.97); border-bottom: 1px solid #cbd5e1;
-    display: flex; align-items: center; gap: 6px; padding: 7px 12px; z-index: 20;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.04); flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; z-index: 22;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
   }
-  #topPrimary { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
-  #topControls { display: contents; }
-  #ctrlToggleBtn { display: none; }
-  .title { font-weight: 700; font-size: 14px; color: #0f172a; margin-right: 2px; white-space: nowrap; }
+  .top-left, .top-right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .title { font-weight: 700; font-size: 14px; color: #0f172a; white-space: nowrap; }
   select, input[type="text"], button {
-    height: 30px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 6px;
+    height: 31px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 6px;
     background: #fff; color: #1e293b; font-size: 12.5px; cursor: pointer;
   }
-  input[type="text"] { width: 165px; cursor: text; }
-  .search-wrap { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+  input[type="text"] { width: 220px; max-width: 100%; cursor: text; }
+  .search-wrap { display: inline-flex; align-items: center; gap: 5px; flex: 1 1 180px; max-width: 320px; min-width: 100px; }
+  .search-wrap input { width: 100%; }
   .search-count { font-size: 11px; color: #475569; font-weight: 600; white-space: nowrap; }
   button:hover, select:hover { border-color: #94a3b8; background: #f8fafc; }
   button.active-btn { background: #0f172a; color: #fff; border-color: #0f172a; }
-  .legend { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 11.5px; color: #475569; flex-wrap: wrap; }
+  button.pin-active { background: #0284c7; color: #fff; border-color: #0284c7; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #475569; flex-wrap: wrap; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; }
   .ring-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #0f172a; margin-right: 3px; }
 
   #workspace { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
+
+  /* Unified Toggleable Left Filters & Map Sidebar */
+  #filterSidebar {
+    width: 278px; max-width: 86vw; flex: 0 0 auto;
+    background: #ffffff; border-right: 1px solid #cbd5e1;
+    display: flex; flex-direction: column; min-height: 0; z-index: 19;
+    box-shadow: 4px 0 16px rgba(15,23,42,0.06);
+  }
+  #filterSidebar.closed { display: none; }
+  .fs-head {
+    padding: 10px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto;
+  }
+  .fs-head h3 { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+  .fs-body {
+    flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fs-section {
+    display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;
+  }
+  .fs-section:last-child { border-bottom: none; padding-bottom: 4px; }
+  .fs-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+  .fs-field-lbl { font-size: 11.5px; font-weight: 600; color: #334155; margin-top: 2px; }
+  .fs-section select, .fs-section button { width: 100%; }
+  .fs-row { display: flex; gap: 6px; }
+  .fs-row button { flex: 1; }
+  .pin-status-box {
+    font-size: 11.5px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 6px; padding: 6px 8px; line-height: 1.35;
+  }
+  .pin-status-box.locked { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; font-weight: 600; }
+
   #stage { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
   #canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   #canvas:active { cursor: grabbing; }
@@ -40,6 +73,15 @@
     background: rgba(255,255,255,0.9); padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e8f0;
     pointer-events: none; z-index: 5; max-width: calc(100% - 70px);
   }
+  #pinBanner {
+    position: absolute; top: 42px; left: 10px; z-index: 12;
+    display: none; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: rgba(224, 242, 254, 0.96); border: 1px solid #38bdf8; color: #0c4a6e;
+    padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.14); max-width: calc(100% - 24px);
+  }
+  #pinBanner.show { display: inline-flex; }
+  #pinBanner button { height: 24px; padding: 0 7px; font-size: 11px; font-weight: 700; }
   #zoomControls {
     position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 10;
   }
@@ -141,18 +183,13 @@
   .btn-close { background: #f1f5f9; font-weight: 700; }
 
   @media (max-width: 1020px) {
-    #topPrimary { width: 100%; justify-content: space-between; }
-    #topPrimary .search-wrap { flex: 1; }
-    #topPrimary input[type="text"] { width: 100%; min-width: 90px; }
-    #ctrlToggleBtn { display: inline-flex; align-items: center; }
-    #topControls { display: none; width: 100%; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
-    #topbar.ctrl-open #topControls { display: flex; }
-    #topControls select { flex: 1 1 140px; }
-    .legend { margin-left: 0; width: 100%; }
+    #filterSidebar { position: absolute; left: 0; top: 0; bottom: 0; width: min(295px, 88vw); }
     #topicPanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(340px, 90vw); }
   }
   @media (max-width: 680px) {
-    .title { font-size: 13px; }
+    #topbar { padding: 6px 8px; gap: 5px; }
+    .title { display: none; }
+    .search-wrap { flex: 1 1 110px; min-width: 80px; }
     .nav-grid { grid-template-columns: 1fr; }
     #drawer { max-height: 48vh; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
     select, input[type="text"], button { height: 34px; font-size: 13px; }
@@ -165,51 +202,101 @@
 <body>
 
 <div id="topbar">
-  <div id="topPrimary">
+  <div class="top-left">
+    <button id="sidebarBtn" class="active-btn" title="Toggle Filters & Map Controls Sidebar">☰ Filters</button>
     <span class="title">Software Design 3D</span>
-    <button id="listBtn" class="active-btn" title="Toggle full list & count of topics">Topics: 304</button>
-    <span class="search-wrap">
-      <input type="text" id="searchInput" placeholder="Search topic, branch, keyword...">
-      <span id="searchCount" class="search-count"></span>
-    </span>
-    <button id="ctrlToggleBtn" title="Show filters & layout options">Filters ▾</button>
   </div>
 
-  <div id="topControls">
-    <select id="viewMode" title="Switch 3D Layout">
-      <option value="buildings">Twin Buildings + Bridges (HLD ⇄ LLD)</option>
-      <option value="tree">3D Branch Trees + Bridges</option>
-    </select>
-    <select id="domainFilter" title="Filter Building (HLD / LLD)">
-      <option value="all">Both Buildings (HLD + LLD · 304)</option>
-      <option value="HLD">HLD Building Only (142)</option>
-      <option value="LLD">LLD Building Only (162)</option>
-    </select>
-    <select id="fieldFilter" title="Filter by Engineering Field"></select>
-    <select id="floorSelect" title="Select Floor"></select>
-    <select id="stackOrder" title="How to Sort Topics onto Floors">
-      <option value="branch">Sort by Floors & Branches (11 Floors)</option>
-      <option value="diff">Sort by Learning Depth (11 Floors)</option>
-      <option value="year">Sort by Historical Era (11 Floors)</option>
-    </select>
-    <select id="colorBy" title="Color spheres by Field or Topic Type">
-      <option value="field">Color: By Field</option>
-      <option value="cat">Color: By Type</option>
-    </select>
-    <select id="labelMode" title="Manage floating labels density">
-      <option value="auto">Labels: Clean (No Overlap)</option>
-      <option value="hover">Labels: Hover / Selected</option>
-      <option value="all">Labels: Show All</option>
-    </select>
-    <button id="resetBtn" title="Fit map cleanly in view">Fit View</button>
+  <span class="search-wrap">
+    <input type="text" id="searchInput" placeholder="Search topic, field, branch...">
+    <span id="searchCount" class="search-count"></span>
+  </span>
 
-    <div class="legend" id="legendBox"></div>
+  <div class="top-right">
+    <button id="topPinBtn" title="Pin selected topic & lock to center">Pin Center</button>
+    <button id="resetBtn" title="Fit map cleanly in view">Fit</button>
+    <button id="listBtn" class="active-btn" title="Toggle full Topics List & Counts">Topics: 304</button>
   </div>
 </div>
 
 <div id="workspace">
+  <aside id="filterSidebar" aria-label="Map Controls and Filters">
+    <div class="fs-head">
+      <h3>Map Controls & Filters</h3>
+      <button id="fsCloseBtn" class="btn-close" title="Hide Sidebar">✕</button>
+    </div>
+    <div class="fs-body">
+      <div class="fs-section">
+        <span class="fs-label">Pin Point & Orbit Lock</span>
+        <div id="pinStatusBox" class="pin-status-box">No pin locked. Select or double-click any topic to orbit around it.</div>
+        <div class="fs-row">
+          <button id="sidebarPinBtn">Lock Selected Center</button>
+          <button id="sidebarUnpinBtn" style="flex:0 0 auto;">Clear</button>
+        </div>
+        <div class="fs-row">
+          <button id="sidebarRotateBtn" class="active-btn">Drag: Rotate</button>
+          <button id="sidebarPanBtn">Drag: Pan</button>
+        </div>
+      </div>
+
+      <div class="fs-section">
+        <span class="fs-label">Buildings & Floors</span>
+        <span class="fs-field-lbl">Building View</span>
+        <select id="domainFilter" title="Filter Building (HLD / LLD)">
+          <option value="all">Both Buildings (HLD + LLD · 304)</option>
+          <option value="HLD">HLD Building Only (142)</option>
+          <option value="LLD">LLD Building Only (162)</option>
+        </select>
+        <span class="fs-field-lbl">Sort Floors By</span>
+        <select id="stackOrder" title="How to Sort Topics onto Floors">
+          <option value="branch">Floors & Branches (11 Floors)</option>
+          <option value="diff">Learning Depth (11 Floors)</option>
+          <option value="year">Historical Era (11 Floors)</option>
+        </select>
+        <span class="fs-field-lbl">Isolate Floor</span>
+        <select id="floorSelect" title="Select Floor"></select>
+      </div>
+
+      <div class="fs-section">
+        <span class="fs-label">Engineering Field</span>
+        <select id="fieldFilter" title="Filter by Engineering Field"></select>
+      </div>
+
+      <div class="fs-section">
+        <span class="fs-label">Layout & Labels</span>
+        <span class="fs-field-lbl">3D Structure</span>
+        <select id="viewMode" title="Switch 3D Layout">
+          <option value="buildings">Twin Buildings + Bridges (HLD ⇄ LLD)</option>
+          <option value="tree">3D Branch Trees + Bridges</option>
+        </select>
+        <span class="fs-field-lbl">Color Spheres By</span>
+        <select id="colorBy" title="Color spheres by Field or Topic Type">
+          <option value="field">Color: By Engineering Field</option>
+          <option value="cat">Color: By Topic Type</option>
+        </select>
+        <span class="fs-field-lbl">Floating Labels</span>
+        <select id="labelMode" title="Manage floating labels density">
+          <option value="auto">Labels: Clean (No Overlap)</option>
+          <option value="hover">Labels: Hover / Selected</option>
+          <option value="all">Labels: Show All</option>
+        </select>
+      </div>
+
+      <div class="fs-section">
+        <span class="fs-label">Color Legend</span>
+        <div class="legend" id="legendBox"></div>
+        <button id="resetFiltersBtn" style="margin-top:4px;">Reset All Filters & Fit</button>
+      </div>
+    </div>
+  </aside>
+
   <div id="stage">
-    <div id="hint">Drag: Rotate • Right/2-Finger: Pan • Scroll/Pinch: Zoom • Tap Ball: Learning Guide</div>
+    <div id="hint">Drag: Rotate • Double-Click Ball: Pin & Lock Center • Right/2-Finger: Pan • Scroll/Pinch: Zoom</div>
+    <div id="pinBanner">
+      <span id="pinBannerText">Locked Center: Topic</span>
+      <button id="pinToggleLockBtn">Unlock</button>
+      <button id="pinClearBtn">✕ Unpin</button>
+    </div>
     <canvas id="canvas"></canvas>
     <div id="zoomControls">
       <button id="touchModeBtn" title="Switch 1-finger drag between Rotate and Pan">Rotate</button>
@@ -246,6 +333,7 @@
       <span id="dCat" class="badge">Theory</span>
     </div>
     <div class="drawer-actions">
+      <button id="dPinBtn" title="Pin this topic & lock it to center of screen">Pin & Lock Center</button>
       <button id="dPrevBtn" title="Jump to prerequisite topic">← Before</button>
       <button id="dNextBtn" title="Jump to next topic">After →</button>
       <button id="dKnownBtn" class="btn-known">Mark as Known</button>
@@ -461,6 +549,8 @@ const NODE_DEPTH = { hld: 0, lld: 0 };
 let knownSet = new Set([...JSON.parse(localStorage.getItem("sd_known_v5") || "[]"), ...JSON.parse(localStorage.getItem("sd_known_v6") || "[]")].filter(i => NODE_MAP[i]));
 let selectedId = null;
 let hoverId = null;
+let pivotId = null;
+let pivotLocked = false;
 let viewMode = "buildings";
 let domainFilter = "all";
 let fieldFilter = "all";
@@ -468,13 +558,15 @@ let floorFilter = "all";
 let stackOrder = "branch";
 let colorBy = "field";
 let labelMode = "auto";
+let filterOpen = true;
 let listOpen = true;
 let listGroupBy = "floor";
 let searchQuery = "";
 let touchDragMode = "rotate";
 
-// 3D Camera
+// 3D Camera & Pivot Anchor
 let rotX = -0.28, rotY = 0.42, zoom = 0.25, panX = 0, panY = 0;
+let _pivX = 0, _pivY = 0, _pivZ = 0;
 let isDragging = false, dragMode = "rotate", lastX = 0, lastY = 0;
 
 function getFloorNames() {
@@ -686,22 +778,36 @@ function populateFloorSelect() {
   }
 }
 
-// 3D Projection
+// 3D Projection (orbits around active pinned point when pivotLocked is ON)
 const CAM_Z = 3600;
+function updateActivePivot(yShift) {
+  if (pivotLocked && pivotId && NODE_MAP[pivotId]) {
+    const pv = NODE_MAP[pivotId];
+    _pivX = pv.x;
+    _pivY = pv.y + yShift;
+    _pivZ = pv.z;
+  } else {
+    _pivX = 0;
+    _pivY = 0;
+    _pivZ = 0;
+  }
+}
+
 function project(x, y, z, w, h) {
+  const rx = x - _pivX, ry = y - _pivY, rz = z - _pivZ;
   const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-  const x1 = x * cosY - z * sinY;
-  const z1 = z * cosY + x * sinY;
+  const x1 = rx * cosY - rz * sinY;
+  const z1 = rz * cosY + rx * sinY;
 
   const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-  const y2 = y * cosX - z1 * sinX;
-  const z2 = z1 * cosX + y * sinX;
+  const y2 = ry * cosX - z1 * sinX;
+  const z2 = z1 * cosX + ry * sinX;
 
   const persp = CAM_Z / Math.max(450, CAM_Z + z2);
   const scale = persp * zoom;
   return {
-    sx: w / 2 + panX + x1 * scale,
-    sy: h / 2 + panY + y2 * scale,
+    sx: w / 2 + (pivotLocked ? 0 : panX) + x1 * scale,
+    sy: h / 2 + (pivotLocked ? 0 : panY) + y2 * scale,
     scale,
     z: z2
   };
@@ -770,10 +876,14 @@ function fitCamera(keepAngle) {
   if (!keepAngle) {
     rotX = -0.26;
     rotY = 0.36;
+    pivotLocked = false;
+    updatePinUI();
   }
   panX = 0;
   panY = 0;
+  if (keepAngle && pivotLocked) return;
 
+  _pivX = 0; _pivY = 0; _pivZ = 0;
   const w = stageW || 800, h = stageH || 600;
   const { activeSet } = getVisibilityState();
   const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
@@ -939,6 +1049,7 @@ function render() {
   const { activeSet, neighborFloors } = getVisibilityState();
   const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
   const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+  updateActivePivot(yShift);
 
   // Draw Twin Buildings (HLD Left, LLD Right)
   if (viewMode === "buildings") {
@@ -1057,16 +1168,17 @@ function render() {
     const { node, sx, sy, scale, isCrossConnected, z } = item;
     const isSelected = node.id === selectedId;
     const isHovered = node.id === hoverId;
+    const isPinned = node.id === pivotId;
     const isNeighbor = selectedId && activeSet.has(node.id) && !isSelected;
-    const isMatch = q && (node.label.toLowerCase().includes(q) || node.kw.toLowerCase().includes(q) || node.sec.toLowerCase().includes(q));
+    const isMatch = q && (node.label.toLowerCase().includes(q) || node.kw.toLowerCase().includes(q) || node.sec.toLowerCase().includes(q) || getNodeBranch(node).toLowerCase().includes(q) || FIELDS[getNodeField(node)].label.toLowerCase().includes(q));
     const isDimmed = (selectedId && !activeSet.has(node.id)) || (!selectedId && q && !isMatch);
     const isKnown = knownSet.has(node.id);
 
-    const baseR = isSelected || isHovered ? 10.5 : (isMatch ? 9.5 : 7.8);
+    const baseR = isPinned || isSelected || isHovered ? 10.5 : (isMatch ? 9.5 : 7.8);
     const r = Math.max(4.8, Math.min(16, baseR * (0.5 + 0.65 * scale)));
 
     ctx.save();
-    if (isDimmed && !isHovered) ctx.globalAlpha = 0.18;
+    if (isDimmed && !isHovered && !isPinned) ctx.globalAlpha = 0.18;
     else if (isCrossConnected) ctx.globalAlpha = 0.78;
 
     if (isKnown) {
@@ -1083,6 +1195,29 @@ function render() {
       ctx.strokeStyle = "#eab308";
       ctx.lineWidth = 2.5;
       ctx.stroke();
+    }
+
+    if (isPinned) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sx, sy, r + 9.5, 0, Math.PI * 2);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = pivotLocked ? "#0284c7" : "#0ea5e9";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (pivotLocked) {
+        const arm = r + 15, inner = r + 6;
+        ctx.beginPath();
+        ctx.moveTo(sx - arm, sy); ctx.lineTo(sx - inner, sy);
+        ctx.moveTo(sx + inner, sy); ctx.lineTo(sx + arm, sy);
+        ctx.moveTo(sx, sy - arm); ctx.lineTo(sx, sy - inner);
+        ctx.moveTo(sx, sy + inner); ctx.lineTo(sx, sy + arm);
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     if (isSelected) {
@@ -1109,7 +1244,8 @@ function render() {
     ctx.restore();
 
     let pri = 0;
-    if (isSelected || isHovered) pri = 4;
+    if (isPinned) pri = 5;
+    else if (isSelected || isHovered) pri = 4;
     else if (isMatch) pri = 3;
     else if (isNeighbor) pri = 2;
     else if (isKnown || (NODE_DEPTH[node.id] || 99) <= 1) pri = 1;
@@ -1336,6 +1472,107 @@ function renderTopicList() {
   });
 }
 
+function updatePinUI() {
+  const banner = document.getElementById("pinBanner");
+  const bannerText = document.getElementById("pinBannerText");
+  const toggleLockBtn = document.getElementById("pinToggleLockBtn");
+  const topPinBtn = document.getElementById("topPinBtn");
+  const sidebarPinBtn = document.getElementById("sidebarPinBtn");
+  const sidebarUnpinBtn = document.getElementById("sidebarUnpinBtn");
+  const pinBox = document.getElementById("pinStatusBox");
+  const dPinBtn = document.getElementById("dPinBtn");
+
+  const pinTargetId = pivotId || selectedId;
+  const pinNode = pinTargetId ? NODE_MAP[pinTargetId] : null;
+  const pinnedNode = pivotId ? NODE_MAP[pivotId] : null;
+
+  if (pinnedNode) {
+    banner.classList.add("show");
+    bannerText.textContent = pivotLocked
+      ? `Locked Center: ${pinnedNode.label}`
+      : `Pinned (Unlocked): ${pinnedNode.label}`;
+    toggleLockBtn.textContent = pivotLocked ? "Unlock Center" : "Lock Center";
+    toggleLockBtn.classList.toggle("pin-active", pivotLocked);
+  } else {
+    banner.classList.remove("show");
+  }
+
+  topPinBtn.classList.toggle("pin-active", pivotLocked);
+  topPinBtn.disabled = !pinNode;
+  topPinBtn.style.opacity = pinNode ? "1" : "0.55";
+  topPinBtn.textContent = pivotLocked && pinnedNode ? `Unlock: ${pinnedNode.label.slice(0, 14)}${pinnedNode.label.length > 14 ? "…" : ""}` : "Pin Center";
+
+  sidebarPinBtn.disabled = !pinNode;
+  sidebarPinBtn.style.opacity = pinNode ? "1" : "0.55";
+  sidebarPinBtn.classList.toggle("pin-active", pivotLocked);
+  sidebarPinBtn.textContent = pivotLocked ? "Unlock Center" : (pinnedNode ? "Lock Pin to Center" : "Lock Selected Center");
+
+  sidebarUnpinBtn.disabled = !pivotId;
+  sidebarUnpinBtn.style.opacity = pivotId ? "1" : "0.45";
+
+  pinBox.classList.toggle("locked", pivotLocked && !!pinnedNode);
+  if (pivotLocked && pinnedNode) {
+    pinBox.textContent = `Locked to screen center: ${pinnedNode.label}. Drag rotates around it.`;
+  } else if (pinnedNode) {
+    pinBox.textContent = `Pinned: ${pinnedNode.label} (unlocked — free pan active).`;
+  } else {
+    pinBox.textContent = "No pin set. Select or double-click any topic to lock & orbit around it.";
+  }
+
+  if (selectedId && NODE_MAP[selectedId]) {
+    const isSelLocked = pivotLocked && pivotId === selectedId;
+    dPinBtn.classList.toggle("pin-active", isSelLocked);
+    dPinBtn.textContent = isSelLocked ? "Unlock Center" : "Pin & Lock Center";
+  }
+}
+
+function pinAndLockTopic(id) {
+  const targetId = id || pivotId || selectedId;
+  if (!targetId || !NODE_MAP[targetId]) return;
+  pivotId = targetId;
+  pivotLocked = true;
+  panX = 0;
+  panY = 0;
+  zoom = Math.max(zoom, viewMode === "buildings" ? 0.56 : 0.48);
+  updatePinUI();
+}
+
+function togglePivotLock(targetId) {
+  if (pivotLocked) {
+    // Release lock seamlessly without camera jump
+    const pv = pivotId ? NODE_MAP[pivotId] : null;
+    pivotLocked = false;
+    panX = 0;
+    panY = 0;
+    _pivX = 0; _pivY = 0; _pivZ = 0;
+    if (pv) {
+      const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
+      const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+      const pAfter = project(pv.x, pv.y + yShift, pv.z, stageW, stageH);
+      panX = stageW / 2 - pAfter.sx;
+      panY = stageH / 2 - pAfter.sy;
+    }
+    updatePinUI();
+  } else {
+    pinAndLockTopic(targetId);
+  }
+}
+
+function clearPin() {
+  if (pivotLocked) togglePivotLock();
+  pivotId = null;
+  updatePinUI();
+}
+
+function setDragMode(mode) {
+  touchDragMode = mode;
+  const btn = document.getElementById("touchModeBtn");
+  btn.textContent = mode === "pan" ? "Pan" : "Rotate";
+  btn.classList.toggle("active-btn", mode === "pan");
+  document.getElementById("sidebarRotateBtn").classList.toggle("active-btn", mode === "rotate");
+  document.getElementById("sidebarPanBtn").classList.toggle("active-btn", mode === "pan");
+}
+
 function focusTopic(id) {
   const target = NODE_MAP[id];
   if (!target) return;
@@ -1356,16 +1593,34 @@ function focusTopic(id) {
     if (floorFilter !== tf) {
       floorFilter = tf;
       document.getElementById("floorSelect").value = tf;
-      fitCamera();
+      const wasLocked = pivotLocked;
+      fitCamera(true);
+      pivotLocked = wasLocked;
     }
   }
   selectNode(target.id);
   zoom = Math.max(zoom, viewMode === "buildings" ? 0.56 : 0.48);
-  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
-  const p = project(target.x, target.y + yShift, target.z, stageW, stageH);
-  panX += stageW / 2 - p.sx;
-  panY += stageH / 2 - p.sy;
+  if (pivotLocked) {
+    pivotId = target.id;
+    panX = 0;
+    panY = 0;
+  } else {
+    const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
+    const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+    updateActivePivot(yShift);
+    const p = project(target.x, target.y + yShift, target.z, stageW, stageH);
+    panX += stageW / 2 - p.sx;
+    panY += stageH / 2 - p.sy;
+  }
+  updatePinUI();
+}
+
+function toggleFilterSidebar(forceOpen) {
+  filterOpen = typeof forceOpen === "boolean" ? forceOpen : !filterOpen;
+  document.getElementById("filterSidebar").classList.toggle("closed", !filterOpen);
+  document.getElementById("sidebarBtn").classList.toggle("active-btn", filterOpen);
+  resize();
+  fitCamera(true);
 }
 
 function toggleTopicPanel(forceOpen) {
@@ -1381,6 +1636,7 @@ function selectNode(id) {
   if (!id || !NODE_MAP[id]) {
     drawer.classList.remove("open");
     renderTopicList();
+    updatePinUI();
     return;
   }
   const n = NODE_MAP[id];
@@ -1467,8 +1723,14 @@ function selectNode(id) {
   renderChips("dBridge", validBridge, true);
   drawer.classList.add("open");
   renderTopicList();
+  updatePinUI();
 }
 
+document.getElementById("dPinBtn").onclick = () => {
+  if (!selectedId) return;
+  if (pivotLocked && pivotId === selectedId) togglePivotLock();
+  else pinAndLockTopic(selectedId);
+};
 document.getElementById("dKnownBtn").onclick = () => {
   if (!selectedId) return;
   if (knownSet.has(selectedId)) knownSet.delete(selectedId);
@@ -1479,23 +1741,50 @@ document.getElementById("dKnownBtn").onclick = () => {
 document.getElementById("dCloseBtn").onclick = () => selectNode(null);
 
 // Controls
+document.getElementById("sidebarBtn").onclick = () => toggleFilterSidebar();
+document.getElementById("fsCloseBtn").onclick = () => toggleFilterSidebar(false);
 document.getElementById("listBtn").onclick = () => toggleTopicPanel();
 document.getElementById("tpCloseBtn").onclick = () => toggleTopicPanel(false);
 document.getElementById("tabFloor").onclick = () => { listGroupBy = "floor"; renderTopicList(); };
 document.getElementById("tabField").onclick = () => { listGroupBy = "field"; renderTopicList(); };
 document.getElementById("tabSection").onclick = () => { listGroupBy = "section"; renderTopicList(); };
-document.getElementById("ctrlToggleBtn").onclick = () => {
-  const tb = document.getElementById("topbar");
-  const open = tb.classList.toggle("ctrl-open");
-  document.getElementById("ctrlToggleBtn").textContent = open ? "Filters ▴" : "Filters ▾";
-  resize();
-  fitCamera(true);
-};
-document.getElementById("touchModeBtn").onclick = () => {
-  touchDragMode = touchDragMode === "rotate" ? "pan" : "rotate";
-  const btn = document.getElementById("touchModeBtn");
-  btn.textContent = touchDragMode === "pan" ? "Pan" : "Rotate";
-  btn.classList.toggle("active-btn", touchDragMode === "pan");
+
+document.getElementById("topPinBtn").onclick = () => togglePivotLock(selectedId || pivotId);
+document.getElementById("sidebarPinBtn").onclick = () => togglePivotLock(selectedId || pivotId);
+document.getElementById("sidebarUnpinBtn").onclick = clearPin;
+document.getElementById("pinToggleLockBtn").onclick = () => togglePivotLock(pivotId || selectedId);
+document.getElementById("pinClearBtn").onclick = clearPin;
+
+document.getElementById("sidebarRotateBtn").onclick = () => setDragMode("rotate");
+document.getElementById("sidebarPanBtn").onclick = () => setDragMode("pan");
+document.getElementById("touchModeBtn").onclick = () => setDragMode(touchDragMode === "rotate" ? "pan" : "rotate");
+
+document.getElementById("resetFiltersBtn").onclick = () => {
+  domainFilter = "all";
+  fieldFilter = "all";
+  floorFilter = "all";
+  stackOrder = "branch";
+  viewMode = "buildings";
+  colorBy = "field";
+  labelMode = "auto";
+  searchQuery = "";
+  document.getElementById("domainFilter").value = "all";
+  document.getElementById("fieldFilter").value = "all";
+  document.getElementById("stackOrder").value = "branch";
+  document.getElementById("viewMode").value = "buildings";
+  document.getElementById("colorBy").value = "field";
+  document.getElementById("labelMode").value = "auto";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("floorSelect").style.display = "inline-block";
+  document.getElementById("stackOrder").style.display = "inline-block";
+  clearPin();
+  populateFieldSelect();
+  populateFloorSelect();
+  renderLegend();
+  computePositions();
+  updateSearchUI();
+  fitCamera(false);
+  renderTopicList();
 };
 
 document.getElementById("viewMode").onchange = (e) => {
@@ -1504,7 +1793,7 @@ document.getElementById("viewMode").onchange = (e) => {
   document.getElementById("floorSelect").style.display = isBldg ? "inline-block" : "none";
   document.getElementById("stackOrder").style.display = isBldg ? "inline-block" : "none";
   computePositions();
-  fitCamera();
+  fitCamera(false);
   renderTopicList();
 };
 document.getElementById("domainFilter").onchange = (e) => {
@@ -1516,19 +1805,19 @@ document.getElementById("domainFilter").onchange = (e) => {
   populateFloorSelect();
   computePositions();
   updateSearchUI();
-  fitCamera();
+  fitCamera(false);
   renderTopicList();
 };
 document.getElementById("fieldFilter").onchange = (e) => {
   fieldFilter = e.target.value;
   populateFloorSelect();
   updateSearchUI();
-  fitCamera();
+  fitCamera(false);
   renderTopicList();
 };
 document.getElementById("floorSelect").onchange = (e) => {
   floorFilter = e.target.value;
-  fitCamera();
+  fitCamera(false);
   renderTopicList();
 };
 document.getElementById("stackOrder").onchange = (e) => {
@@ -1581,6 +1870,7 @@ function findNodeAt(clientX, clientY, isTouch) {
   const { activeSet } = getVisibilityState();
   const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
   const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+  updateActivePivot(yShift);
 
   let hit = null, bestZ = Infinity;
   NODES.forEach(n => {
@@ -1599,6 +1889,16 @@ function findNodeAt(clientX, clientY, isTouch) {
 }
 
 canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("dblclick", e => {
+  const hit = findNodeAt(e.clientX, e.clientY, false);
+  if (hit) {
+    selectNode(hit);
+    pinAndLockTopic(hit);
+  } else if (pivotLocked) {
+    togglePivotLock();
+  }
+});
+
 let downX = 0, downY = 0;
 
 canvas.addEventListener("mousedown", e => {
@@ -1627,7 +1927,7 @@ window.addEventListener("mousemove", e => {
   lastX = e.clientX;
   lastY = e.clientY;
 
-  if (dragMode === "pan") {
+  if (dragMode === "pan" && !pivotLocked) {
     panX += dx;
     panY += dy;
   } else {
@@ -1675,7 +1975,7 @@ canvas.addEventListener("touchmove", e => {
     }
     touchState.lastX = t.clientX;
     touchState.lastY = t.clientY;
-    if (touchDragMode === "pan") {
+    if (touchDragMode === "pan" && !pivotLocked) {
       panX += dx;
       panY += dy;
     } else {
@@ -1689,8 +1989,10 @@ canvas.addEventListener("touchmove", e => {
     const midY = (a.clientY + b.clientY) / 2;
     const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
     if (touchState.mode === "pinch") {
-      panX += midX - touchState.midX;
-      panY += midY - touchState.midY;
+      if (!pivotLocked) {
+        panX += midX - touchState.midX;
+        panY += midY - touchState.midY;
+      }
       zoom *= dist / touchState.dist;
       zoom = Math.max(0.08, Math.min(4, zoom));
     }
@@ -1719,9 +2021,12 @@ canvas.addEventListener("wheel", e => {
 }, { passive: false });
 
 if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
-  document.getElementById("hint").textContent = "1-finger: Rotate • 2-finger: Pan & Pinch Zoom • Tap ball: Learning Guide";
+  document.getElementById("hint").textContent = "1-finger: Rotate • 2-finger: Pan & Pinch • Tap ball: Guide • Pin locks center";
 }
-listOpen = window.innerWidth >= 980;
+filterOpen = window.innerWidth >= 1020;
+listOpen = window.innerWidth >= 1320;
+document.getElementById("filterSidebar").classList.toggle("closed", !filterOpen);
+document.getElementById("sidebarBtn").classList.toggle("active-btn", filterOpen);
 document.getElementById("topicPanel").classList.toggle("closed", !listOpen);
 document.getElementById("listBtn").classList.toggle("active-btn", listOpen);
 populateFieldSelect();
@@ -1731,6 +2036,7 @@ computePositions();
 resize();
 fitCamera();
 renderTopicList();
+updatePinUI();
 render();
 </script>
 </body>
