@@ -185,11 +185,16 @@
       <option value="HLD">HLD Building Only (142)</option>
       <option value="LLD">LLD Building Only (162)</option>
     </select>
+    <select id="fieldFilter" title="Filter by Engineering Field"></select>
     <select id="floorSelect" title="Select Floor"></select>
     <select id="stackOrder" title="How to Sort Topics onto Floors">
       <option value="branch">Sort by Floors & Branches (11 Floors)</option>
       <option value="diff">Sort by Learning Depth (11 Floors)</option>
       <option value="year">Sort by Historical Era (11 Floors)</option>
+    </select>
+    <select id="colorBy" title="Color spheres by Field or Topic Type">
+      <option value="field">Color: By Field</option>
+      <option value="cat">Color: By Type</option>
     </select>
     <select id="labelMode" title="Manage floating labels density">
       <option value="auto">Labels: Clean (No Overlap)</option>
@@ -198,13 +203,7 @@
     </select>
     <button id="resetBtn" title="Fit map cleanly in view">Fit View</button>
 
-    <div class="legend">
-      <span><i class="dot" style="background:#8b5cf6"></i>Theory</span>
-      <span><i class="dot" style="background:#3b82f6"></i>Component</span>
-      <span><i class="dot" style="background:#f97316"></i>Algorithm</span>
-      <span><i class="dot" style="background:#14b8a6"></i>Pattern</span>
-      <span><i class="ring-dot"></i>Known</span>
-    </div>
+    <div class="legend" id="legendBox"></div>
   </div>
 </div>
 
@@ -228,8 +227,9 @@
       </div>
       <div class="tp-stats" id="tpStats"></div>
       <div class="tp-tabs">
-        <button id="tabFloor" class="active">By Floor (11)</button>
-        <button id="tabSection">By Branch / Sec</button>
+        <button id="tabFloor" class="active">By Floor</button>
+        <button id="tabField">By Field (8)</button>
+        <button id="tabSection">By Branch</button>
       </div>
     </div>
     <div class="tp-body" id="tpBody"></div>
@@ -240,6 +240,7 @@
   <div class="drawer-head">
     <div class="drawer-title">
       <span id="dTitle">Topic</span>
+      <span id="dFieldBadge" class="badge">Field</span>
       <span id="dDomain" class="domain-tag">HLD</span>
       <span id="dFloorBadge" class="domain-tag">Floor 0</span>
       <span id="dCat" class="badge">Theory</span>
@@ -285,6 +286,50 @@ const CAT_NAMES = {
   algorithm: "Algorithm / Mechanism",
   pattern: "Pattern / Structure"
 };
+const FIELDS = {
+  code: { label: "Code Writing", color: "#2563eb" },
+  concurrency: { label: "Concurrency & Threads", color: "#9333ea" },
+  db: { label: "Database & Storage", color: "#0d9488" },
+  network: { label: "Network & APIs", color: "#0284c7" },
+  server: { label: "Server & Compute", color: "#4f46e5" },
+  dist: { label: "Distributed & Messaging", color: "#ea580c" },
+  secops: { label: "Security, Ops & Monitoring", color: "#dc2626" },
+  arch: { label: "System Architecture", color: "#475569" }
+};
+const FIELD_SEC_MAP = {
+  "OOP Foundations": "code",
+  "Clean Code": "code",
+  "Modeling & UML": "code",
+  "Design Principles": "code",
+  "GoF Design Patterns": "code",
+  "Application Architecture": "code",
+  "Testing": "code",
+  "Data Structures & Algorithms": "code",
+  "LLD Practice Problems": "code",
+  "Concurrency": "concurrency",
+  "Storage & Databases": "db",
+  "Caching": "db",
+  "Data & Schema": "db",
+  "Networking": "network",
+  "API & Contracts": "network",
+  "Compute & Services": "server",
+  "Messaging & Pipelines": "dist",
+  "Distributed Systems": "dist",
+  "Probabilistic & Geo": "dist",
+  "Security": "secops",
+  "Delivery & Ops": "secops",
+  "Observability": "secops",
+  "Reliability": "secops",
+  "Foundations": "arch",
+  "HLD Case Studies": "arch"
+};
+const FIELD_ID_OVERRIDE = {
+  dto: "code", serial: "code", exc: "code", log: "code", retry: "code", err: "code", orm: "code"
+};
+function getNodeField(n) {
+  if (n.id in FIELD_ID_OVERRIDE) return FIELD_ID_OVERRIDE[n.id];
+  return FIELD_SEC_MAP[n.sec] || "arch";
+}
 const FLOOR_COUNT = 11;
 const FLOOR_CONFIGS = {
   branch: [
@@ -418,8 +463,10 @@ let selectedId = null;
 let hoverId = null;
 let viewMode = "buildings";
 let domainFilter = "all";
+let fieldFilter = "all";
 let floorFilter = "all";
 let stackOrder = "branch";
+let colorBy = "field";
 let labelMode = "auto";
 let listOpen = true;
 let listGroupBy = "floor";
@@ -587,12 +634,45 @@ function computePositions() {
   FLOOR_HD = maxHD;
 }
 
+function populateFieldSelect() {
+  const selEl = document.getElementById("fieldFilter");
+  const counts = {};
+  Object.keys(FIELDS).forEach(k => counts[k] = 0);
+  NODES.forEach(n => {
+    if (domainFilter === "all" || n.domain === domainFilter) {
+      counts[getNodeField(n)]++;
+    }
+  });
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const prev = fieldFilter;
+  selEl.innerHTML = `<option value="all">All Fields (${total})</option>` +
+    Object.entries(FIELDS).map(([k, info]) => `<option value="${k}">${info.label} (${counts[k]})</option>`).join("");
+  selEl.value = prev;
+  if (selEl.value !== prev) {
+    fieldFilter = "all";
+    selEl.value = "all";
+  }
+}
+
+function renderLegend() {
+  const box = document.getElementById("legendBox");
+  if (colorBy === "field") {
+    box.innerHTML = Object.entries(FIELDS).map(([, info]) =>
+      `<span><i class="dot" style="background:${info.color}"></i>${info.label.split(" ")[0]}</span>`
+    ).join("") + `<span><i class="ring-dot"></i>Known</span>`;
+  } else {
+    box.innerHTML = Object.keys(CAT_COLORS).map(k =>
+      `<span><i class="dot" style="background:${CAT_COLORS[k]}"></i>${CAT_NAMES[k].split(" /")[0]}</span>`
+    ).join("") + `<span><i class="ring-dot"></i>Known</span>`;
+  }
+}
+
 function populateFloorSelect() {
   const selEl = document.getElementById("floorSelect");
   const names = getFloorNames();
   const counts = Array(FLOOR_COUNT).fill(0);
   NODES.forEach(n => {
-    if (domainFilter === "all" || n.domain === domainFilter) {
+    if ((domainFilter === "all" || n.domain === domainFilter) && (fieldFilter === "all" || getNodeField(n) === fieldFilter)) {
       counts[getNodeFloor(n)]++;
     }
   });
@@ -667,16 +747,22 @@ resize();
 
 function isNodeVisible(n, isolatedFloor, activeSet) {
   if (domainFilter !== "all") {
-    // When isolated to one building, also show direct cross-building bridge targets when a node is selected
     const isDirectBridgeTarget = selectedId && activeSet.has(n.id) && NODE_MAP[selectedId] && NODE_MAP[selectedId].domain !== n.domain;
     if (n.domain !== domainFilter && !isDirectBridgeTarget) {
+      return { visible: false, floor: getNodeFloor(n), isCrossConnected: false };
+    }
+  }
+  if (fieldFilter !== "all") {
+    const isConnected = selectedId && activeSet.has(n.id);
+    if (getNodeField(n) !== fieldFilter && !isConnected) {
       return { visible: false, floor: getNodeFloor(n), isCrossConnected: false };
     }
   }
   const f = getNodeFloor(n);
   const isIsolatedPrimary = isolatedFloor === null || f === isolatedFloor;
   const isCrossConnected = (isolatedFloor !== null && selectedId && activeSet.has(n.id) && f !== isolatedFloor)
-    || (domainFilter !== "all" && n.domain !== domainFilter);
+    || (domainFilter !== "all" && n.domain !== domainFilter)
+    || (fieldFilter !== "all" && getNodeField(n) !== fieldFilter);
   return { visible: isIsolatedPrimary || isCrossConnected, floor: f, isCrossConnected };
 }
 
@@ -823,7 +909,8 @@ function getMatchingNodes(queryStr) {
   if (!s) return [];
   return NODES.filter(n => {
     if (domainFilter !== "all" && n.domain !== domainFilter) return false;
-    return n.label.toLowerCase().includes(s) || n.kw.toLowerCase().includes(s) || n.sec.toLowerCase().includes(s) || getNodeBranch(n).toLowerCase().includes(s);
+    if (fieldFilter !== "all" && getNodeField(n) !== fieldFilter) return false;
+    return n.label.toLowerCase().includes(s) || n.kw.toLowerCase().includes(s) || n.sec.toLowerCase().includes(s) || getNodeBranch(n).toLowerCase().includes(s) || FIELDS[getNodeField(n)].label.toLowerCase().includes(s);
   });
 }
 
@@ -1014,7 +1101,7 @@ function render() {
 
     ctx.beginPath();
     ctx.arc(sx, sy, r, 0, Math.PI * 2);
-    ctx.fillStyle = CAT_COLORS[node.cat];
+    ctx.fillStyle = colorBy === "field" ? FIELDS[getNodeField(node)].color : CAT_COLORS[node.cat];
     ctx.fill();
     ctx.strokeStyle = "rgba(15,23,42,0.28)";
     ctx.lineWidth = 1;
@@ -1083,7 +1170,8 @@ function renderTopicList() {
 
   const q = searchQuery.trim().toLowerCase();
   const domainNodes = NODES.filter(n => domainFilter === "all" || n.domain === domainFilter);
-  const filteredNodes = domainNodes.filter(n => !q || n.label.toLowerCase().includes(q) || n.kw.toLowerCase().includes(q) || n.sec.toLowerCase().includes(q) || getNodeBranch(n).toLowerCase().includes(q));
+  const fieldNodes = domainNodes.filter(n => fieldFilter === "all" || getNodeField(n) === fieldFilter);
+  const filteredNodes = fieldNodes.filter(n => !q || n.label.toLowerCase().includes(q) || n.kw.toLowerCase().includes(q) || n.sec.toLowerCase().includes(q) || getNodeBranch(n).toLowerCase().includes(q) || FIELDS[getNodeField(n)].label.toLowerCase().includes(q));
   const hldTotal = NODES.filter(n => n.domain === "HLD").length;
   const lldTotal = NODES.filter(n => n.domain === "LLD").length;
 
@@ -1092,17 +1180,18 @@ function renderTopicList() {
     : `Topics: ${filteredNodes.length}/${NODES.length}`;
   tpTitle.textContent = `Topics (${filteredNodes.length} / ${NODES.length} · ${knownSet.size} known)`;
 
-  const catCounts = { theory: 0, component: 0, algorithm: 0, pattern: 0 };
-  filteredNodes.forEach(n => { catCounts[n.cat] = (catCounts[n.cat] || 0) + 1; });
+  const fieldCounts = {};
+  Object.keys(FIELDS).forEach(k => fieldCounts[k] = 0);
+  domainNodes.forEach(n => { fieldCounts[getNodeField(n)]++; });
 
   tpStats.innerHTML = `
     <span class="stat-pill ${domainFilter === "all" ? "active" : ""}" data-dom="all">Both (${NODES.length})</span>
-    <span class="stat-pill ${domainFilter === "HLD" ? "active" : ""}" data-dom="HLD">HLD Bldg (${hldTotal})</span>
-    <span class="stat-pill ${domainFilter === "LLD" ? "active" : ""}" data-dom="LLD">LLD Bldg (${lldTotal})</span>
-    <span class="stat-pill" style="cursor:default;background:#f5f3ff;color:#6d28d9;">Theory: ${catCounts.theory}</span>
-    <span class="stat-pill" style="cursor:default;background:#eff6ff;color:#1d4ed8;">Component: ${catCounts.component}</span>
-    <span class="stat-pill" style="cursor:default;background:#fff7ed;color:#c2410c;">Algorithm: ${catCounts.algorithm}</span>
-    <span class="stat-pill" style="cursor:default;background:#f0fdfa;color:#0f766e;">Pattern: ${catCounts.pattern}</span>
+    <span class="stat-pill ${domainFilter === "HLD" ? "active" : ""}" data-dom="HLD">HLD (${hldTotal})</span>
+    <span class="stat-pill ${domainFilter === "LLD" ? "active" : ""}" data-dom="LLD">LLD (${lldTotal})</span>
+    ${Object.entries(FIELDS).map(([k, info]) => {
+      const act = fieldFilter === k;
+      return `<span class="stat-pill ${act ? "active" : ""}" data-fld="${k}" style="${act ? "" : `background:${info.color}18;color:${info.color};border-color:${info.color}44;`}">${info.label.split(" ")[0]}: ${fieldCounts[k]}</span>`;
+    }).join("")}
   `;
   tpStats.querySelectorAll("[data-dom]").forEach(el => {
     el.onclick = () => {
@@ -1111,6 +1200,7 @@ function renderTopicList() {
       if (selectedId && NODE_MAP[selectedId] && domainFilter !== "all" && NODE_MAP[selectedId].domain !== domainFilter) {
         selectNode(null);
       }
+      populateFieldSelect();
       populateFloorSelect();
       computePositions();
       updateSearchUI();
@@ -1118,8 +1208,20 @@ function renderTopicList() {
       renderTopicList();
     };
   });
+  tpStats.querySelectorAll("[data-fld]").forEach(el => {
+    el.onclick = () => {
+      const fKey = el.dataset.fld;
+      fieldFilter = fieldFilter === fKey ? "all" : fKey;
+      document.getElementById("fieldFilter").value = fieldFilter;
+      populateFloorSelect();
+      updateSearchUI();
+      fitCamera();
+      renderTopicList();
+    };
+  });
 
   document.getElementById("tabFloor").classList.toggle("active", listGroupBy === "floor");
+  document.getElementById("tabField").classList.toggle("active", listGroupBy === "field");
   document.getElementById("tabSection").classList.toggle("active", listGroupBy === "section");
 
   tpBody.innerHTML = "";
@@ -1134,8 +1236,14 @@ function renderTopicList() {
     for (let f = 0; f < FLOOR_COUNT; f++) {
       const items = filteredNodes.filter(n => getNodeFloor(n) === f)
         .sort((a, b) => a.domain.localeCompare(b.domain) || getNodeBranch(a).localeCompare(getNodeBranch(b)) || a.label.localeCompare(b.label));
-      if (items.length) groups.push({ key: String(f), title: names[f], floorIdx: f, items });
+      if (items.length) groups.push({ key: String(f), title: names[f], floorIdx: f, fieldKey: null, items });
     }
+  } else if (listGroupBy === "field") {
+    Object.entries(FIELDS).forEach(([fKey, info]) => {
+      const items = filteredNodes.filter(n => getNodeField(n) === fKey)
+        .sort((a, b) => a.domain.localeCompare(b.domain) || getNodeFloor(a) - getNodeFloor(b) || a.label.localeCompare(b.label));
+      if (items.length) groups.push({ key: fKey, title: info.label, floorIdx: null, fieldKey: fKey, color: info.color, items });
+    });
   } else {
     const bMap = new Map();
     filteredNodes.forEach(n => {
@@ -1145,22 +1253,27 @@ function renderTopicList() {
     });
     for (const [bTitle, info] of bMap.entries()) {
       info.items.sort((a, b) => a.diff - b.diff || a.label.localeCompare(b.label));
-      groups.push({ key: bTitle, title: bTitle, floorIdx: info.floorIdx, items: info.items });
+      groups.push({ key: bTitle, title: bTitle, floorIdx: info.floorIdx, fieldKey: null, items: info.items });
     }
   }
 
   groups.forEach((grp, idx) => {
     const det = document.createElement("details");
     det.className = "tp-group";
-    const isIsolated = grp.floorIdx !== null && viewMode === "buildings" && floorFilter === String(grp.floorIdx);
-    if (q || isIsolated || idx === 0) det.open = true;
+    const isIsoFloor = grp.floorIdx !== null && viewMode === "buildings" && floorFilter === String(grp.floorIdx);
+    const isIsoField = grp.fieldKey !== null && fieldFilter === grp.fieldKey;
+    if (q || isIsoFloor || isIsoField || idx === 0) det.open = true;
 
     const sum = document.createElement("summary");
-    const focusBtnHtml = grp.floorIdx !== null
-      ? `<button type="button" class="tp-focus-btn" data-iso="${grp.floorIdx}">${isIsolated ? "All Floors" : "Only F" + grp.floorIdx}</button>`
-      : "";
+    let focusBtnHtml = "";
+    if (grp.floorIdx !== null) {
+      focusBtnHtml = `<button type="button" class="tp-focus-btn" data-iso="${grp.floorIdx}">${isIsoFloor ? "All Floors" : "Only F" + grp.floorIdx}</button>`;
+    } else if (grp.fieldKey !== null) {
+      focusBtnHtml = `<button type="button" class="tp-focus-btn" data-isofld="${grp.fieldKey}">${isIsoField ? "All Fields" : "Only Field"}</button>`;
+    }
+    const dotHtml = grp.color ? `<span class="dot" style="background:${grp.color};flex:0 0 auto;margin-right:2px;"></span>` : "";
     sum.innerHTML = `
-      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${grp.title}</span>
+      ${dotHtml}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${grp.title}</span>
       <span class="tp-g-right">${focusBtnHtml}<span class="tp-count-badge">${grp.items.length}</span></span>
     `;
     const isoBtn = sum.querySelector("[data-iso]");
@@ -1175,8 +1288,21 @@ function renderTopicList() {
           document.getElementById("stackOrder").style.display = "inline-block";
           computePositions();
         }
-        floorFilter = isIsolated ? "all" : String(grp.floorIdx);
+        floorFilter = isIsoFloor ? "all" : String(grp.floorIdx);
         document.getElementById("floorSelect").value = floorFilter;
+        fitCamera();
+        renderTopicList();
+      };
+    }
+    const isoFldBtn = sum.querySelector("[data-isofld]");
+    if (isoFldBtn) {
+      isoFldBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fieldFilter = isIsoField ? "all" : grp.fieldKey;
+        document.getElementById("fieldFilter").value = fieldFilter;
+        populateFloorSelect();
+        updateSearchUI();
         fitCamera();
         renderTopicList();
       };
@@ -1185,12 +1311,15 @@ function renderTopicList() {
     const listDiv = document.createElement("div");
     listDiv.className = "tp-items";
     grp.items.forEach(n => {
+      const fKey = getNodeField(n);
+      const fInfo = FIELDS[fKey];
+      const dotCol = colorBy === "field" ? fInfo.color : CAT_COLORS[n.cat];
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tp-item" + (n.id === selectedId ? " selected" : "");
       btn.innerHTML = `
-        <span class="dot" style="background:${CAT_COLORS[n.cat]};flex:0 0 auto;margin:0;"></span>
-        <span class="tp-name" title="${n.label} — ${getNodeBranch(n)}">${n.label}</span>
+        <span class="dot" style="background:${dotCol};flex:0 0 auto;margin:0;"></span>
+        <span class="tp-name" title="${n.label} — ${fInfo.label} (${getNodeBranch(n)})">${n.label}</span>
         ${knownSet.has(n.id) ? '<span class="tp-known">✓</span>' : ""}
         <span class="tp-dom ${n.domain.toLowerCase()}">${n.domain}</span>
       `;
@@ -1213,8 +1342,14 @@ function focusTopic(id) {
   if (domainFilter !== "all" && target.domain !== domainFilter) {
     domainFilter = "all";
     document.getElementById("domainFilter").value = "all";
+    populateFieldSelect();
     populateFloorSelect();
     computePositions();
+  }
+  if (fieldFilter !== "all" && getNodeField(target) !== fieldFilter) {
+    fieldFilter = "all";
+    document.getElementById("fieldFilter").value = "all";
+    populateFloorSelect();
   }
   if (viewMode === "buildings" && floorFilter !== "all") {
     const tf = String(getNodeFloor(target));
@@ -1251,9 +1386,14 @@ function selectNode(id) {
   const n = NODE_MAP[id];
   const fIdx = getNodeFloor(n);
   const branchName = getNodeBranch(n);
+  const fieldKey = getNodeField(n);
+  const fieldInfo = FIELDS[fieldKey];
   const diffNames = ["Foundational", "Beginner", "Intermediate", "Advanced"];
 
   document.getElementById("dTitle").textContent = n.label;
+  const fldEl = document.getElementById("dFieldBadge");
+  fldEl.textContent = "Field: " + fieldInfo.label;
+  fldEl.style.background = fieldInfo.color;
   const domEl = document.getElementById("dDomain");
   domEl.textContent = `${n.domain} Building`;
   domEl.className = "domain-tag " + n.domain.toLowerCase();
@@ -1262,7 +1402,7 @@ function selectNode(id) {
   catEl.textContent = CAT_NAMES[n.cat];
   catEl.style.background = CAT_COLORS[n.cat];
 
-  document.getElementById("dDesc").textContent = `Section: ${n.sec} · Level: ${diffNames[n.diff] || "Core"} · Era: ${n.year}`;
+  document.getElementById("dDesc").textContent = `Field: ${fieldInfo.label} · Section: ${n.sec} · Level: ${diffNames[n.diff] || "Core"} · Era: ${n.year}`;
   document.getElementById("dKeywords").textContent = "Keywords: " + (n.kw || n.label);
 
   // Dynamic Topic Learning Guide
@@ -1273,7 +1413,7 @@ function selectNode(id) {
 
   let guideText = "";
   if (validBefore.length === 0) {
-    guideText = `Start Here (${n.domain} Entry Point). `;
+    guideText = `Start Here (${n.domain} · ${fieldInfo.label}). `;
   } else if (unlearnedPre.length > 0) {
     guideText = `Learn Before: Review ${unlearnedPre.length} prerequisite topic${unlearnedPre.length > 1 ? "s" : ""} first (${unlearnedPre.map(tid => NODE_MAP[tid].label).slice(0, 2).join(", ")}${unlearnedPre.length > 2 ? "…" : ""}). `;
   } else {
@@ -1342,6 +1482,7 @@ document.getElementById("dCloseBtn").onclick = () => selectNode(null);
 document.getElementById("listBtn").onclick = () => toggleTopicPanel();
 document.getElementById("tpCloseBtn").onclick = () => toggleTopicPanel(false);
 document.getElementById("tabFloor").onclick = () => { listGroupBy = "floor"; renderTopicList(); };
+document.getElementById("tabField").onclick = () => { listGroupBy = "field"; renderTopicList(); };
 document.getElementById("tabSection").onclick = () => { listGroupBy = "section"; renderTopicList(); };
 document.getElementById("ctrlToggleBtn").onclick = () => {
   const tb = document.getElementById("topbar");
@@ -1371,8 +1512,16 @@ document.getElementById("domainFilter").onchange = (e) => {
   if (selectedId && NODE_MAP[selectedId] && domainFilter !== "all" && NODE_MAP[selectedId].domain !== domainFilter) {
     selectNode(null);
   }
+  populateFieldSelect();
   populateFloorSelect();
   computePositions();
+  updateSearchUI();
+  fitCamera();
+  renderTopicList();
+};
+document.getElementById("fieldFilter").onchange = (e) => {
+  fieldFilter = e.target.value;
+  populateFloorSelect();
   updateSearchUI();
   fitCamera();
   renderTopicList();
@@ -1388,6 +1537,11 @@ document.getElementById("stackOrder").onchange = (e) => {
   computePositions();
   if (selectedId) selectNode(selectedId);
   else renderTopicList();
+};
+document.getElementById("colorBy").onchange = (e) => {
+  colorBy = e.target.value;
+  renderLegend();
+  renderTopicList();
 };
 document.getElementById("labelMode").onchange = (e) => {
   labelMode = e.target.value;
@@ -1570,7 +1724,9 @@ if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
 listOpen = window.innerWidth >= 980;
 document.getElementById("topicPanel").classList.toggle("closed", !listOpen);
 document.getElementById("listBtn").classList.toggle("active-btn", listOpen);
+populateFieldSelect();
 populateFloorSelect();
+renderLegend();
 computePositions();
 resize();
 fitCamera();
