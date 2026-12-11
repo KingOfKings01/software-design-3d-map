@@ -55,8 +55,11 @@
   }
   .fs-section:last-child { border-bottom: none; padding-bottom: 4px; }
   .fs-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
-  .fs-field-lbl { font-size: 11.5px; font-weight: 600; color: #334155; margin-top: 2px; }
-  .fs-section select, .fs-section button { width: 100%; }
+  .fs-field {
+    display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px;
+  }
+  .fs-field-lbl { font-size: 11.5px; font-weight: 600; color: #334155; white-space: nowrap; }
+  .fs-section select, .fs-section button { width: 100%; min-width: 0; text-overflow: ellipsis; }
   .fs-row { display: flex; gap: 6px; }
   .fs-row button { flex: 1; }
   .pin-status-box {
@@ -222,70 +225,84 @@
 <div id="workspace">
   <aside id="filterSidebar" aria-label="Map Controls and Filters">
     <div class="fs-head">
-      <h3>Map Controls & Filters</h3>
+      <h3>Map Controls</h3>
       <button id="fsCloseBtn" class="btn-close" title="Hide Sidebar">✕</button>
     </div>
     <div class="fs-body">
       <div class="fs-section">
-        <span class="fs-label">Pin Point & Orbit Lock</span>
-        <div id="pinStatusBox" class="pin-status-box">No pin locked. Select or double-click any topic to orbit around it.</div>
+        <span class="fs-label">Pin & Orbit</span>
+        <div id="pinStatusBox" class="pin-status-box">Select or double-click a topic to lock center.</div>
         <div class="fs-row">
-          <button id="sidebarPinBtn">Lock Selected Center</button>
-          <button id="sidebarUnpinBtn" style="flex:0 0 auto;">Clear</button>
+          <button id="sidebarPinBtn">Pin & Lock</button>
+          <button id="sidebarUnpinBtn" style="flex:0 0 auto;">Unpin</button>
         </div>
-        <div class="fs-row">
-          <button id="sidebarRotateBtn" class="active-btn">Drag: Rotate</button>
-          <button id="sidebarPanBtn">Drag: Pan</button>
+        <div class="fs-field">
+          <span class="fs-field-lbl">Drag</span>
+          <div class="fs-row">
+            <button id="sidebarRotateBtn" class="active-btn">Rotate</button>
+            <button id="sidebarPanBtn">Pan</button>
+          </div>
         </div>
       </div>
 
       <div class="fs-section">
-        <span class="fs-label">Buildings & Floors</span>
-        <span class="fs-field-lbl">Building View</span>
-        <select id="domainFilter" title="Filter Building (HLD / LLD)">
-          <option value="all">Both Buildings (HLD + LLD · 304)</option>
-          <option value="HLD">HLD Building Only (142)</option>
-          <option value="LLD">LLD Building Only (162)</option>
-        </select>
-        <span class="fs-field-lbl">Sort Floors By</span>
-        <select id="stackOrder" title="How to Sort Topics onto Floors">
-          <option value="branch">Floors & Branches (11 Floors)</option>
-          <option value="diff">Learning Depth (11 Floors)</option>
-          <option value="year">Historical Era (11 Floors)</option>
-        </select>
-        <span class="fs-field-lbl">Isolate Floor</span>
-        <select id="floorSelect" title="Select Floor"></select>
+        <span class="fs-label">Filters</span>
+        <div class="fs-field">
+          <span class="fs-field-lbl">Building</span>
+          <select id="domainFilter" title="Filter Building (HLD / LLD)">
+            <option value="all">All (HLD + LLD · 304)</option>
+            <option value="HLD">HLD Only (142)</option>
+            <option value="LLD">LLD Only (162)</option>
+          </select>
+        </div>
+        <div class="fs-field">
+          <span class="fs-field-lbl">Field</span>
+          <select id="fieldFilter" title="Filter by Engineering Field"></select>
+        </div>
+        <div class="fs-field" id="floorSelectRow">
+          <span class="fs-field-lbl">Floor</span>
+          <select id="floorSelect" title="Select Floor"></select>
+        </div>
       </div>
 
       <div class="fs-section">
-        <span class="fs-label">Engineering Field</span>
-        <select id="fieldFilter" title="Filter by Engineering Field"></select>
+        <span class="fs-label">View & Style</span>
+        <div class="fs-field">
+          <span class="fs-field-lbl">Layout</span>
+          <select id="viewMode" title="Switch 3D Layout">
+            <option value="buildings">Twin Buildings</option>
+            <option value="tree">Branch Trees</option>
+          </select>
+        </div>
+        <div class="fs-field" id="stackOrderRow">
+          <span class="fs-field-lbl">Order By</span>
+          <select id="stackOrder" title="How to Sort Topics onto Floors">
+            <option value="branch">Branches</option>
+            <option value="diff">Difficulty</option>
+            <option value="year">Year</option>
+          </select>
+        </div>
+        <div class="fs-field">
+          <span class="fs-field-lbl">Color By</span>
+          <select id="colorBy" title="Color spheres by Field or Topic Type">
+            <option value="field">Field</option>
+            <option value="cat">Topic Type</option>
+          </select>
+        </div>
+        <div class="fs-field">
+          <span class="fs-field-lbl">Labels</span>
+          <select id="labelMode" title="Manage floating labels density">
+            <option value="auto">Auto (No Overlap)</option>
+            <option value="hover">Hover Only</option>
+            <option value="all">Show All</option>
+          </select>
+        </div>
       </div>
 
       <div class="fs-section">
-        <span class="fs-label">Layout & Labels</span>
-        <span class="fs-field-lbl">3D Structure</span>
-        <select id="viewMode" title="Switch 3D Layout">
-          <option value="buildings">Twin Buildings + Bridges (HLD ⇄ LLD)</option>
-          <option value="tree">3D Branch Trees + Bridges</option>
-        </select>
-        <span class="fs-field-lbl">Color Spheres By</span>
-        <select id="colorBy" title="Color spheres by Field or Topic Type">
-          <option value="field">Color: By Engineering Field</option>
-          <option value="cat">Color: By Topic Type</option>
-        </select>
-        <span class="fs-field-lbl">Floating Labels</span>
-        <select id="labelMode" title="Manage floating labels density">
-          <option value="auto">Labels: Clean (No Overlap)</option>
-          <option value="hover">Labels: Hover / Selected</option>
-          <option value="all">Labels: Show All</option>
-        </select>
-      </div>
-
-      <div class="fs-section">
-        <span class="fs-label">Color Legend</span>
+        <span class="fs-label">Legend</span>
         <div class="legend" id="legendBox"></div>
-        <button id="resetFiltersBtn" style="margin-top:4px;">Reset All Filters & Fit</button>
+        <button id="resetFiltersBtn" style="margin-top:4px;">Reset Filters</button>
       </div>
     </div>
   </aside>
@@ -376,13 +393,13 @@ const CAT_NAMES = {
 };
 const FIELDS = {
   code: { label: "Code Writing", color: "#2563eb" },
-  concurrency: { label: "Concurrency & Threads", color: "#9333ea" },
-  db: { label: "Database & Storage", color: "#0d9488" },
+  concurrency: { label: "Concurrency", color: "#9333ea" },
+  db: { label: "DB & Storage", color: "#0d9488" },
   network: { label: "Network & APIs", color: "#0284c7" },
   server: { label: "Server & Compute", color: "#4f46e5" },
-  dist: { label: "Distributed & Messaging", color: "#ea580c" },
-  secops: { label: "Security, Ops & Monitoring", color: "#dc2626" },
-  arch: { label: "System Architecture", color: "#475569" }
+  dist: { label: "Distributed", color: "#ea580c" },
+  secops: { label: "Security & Ops", color: "#dc2626" },
+  arch: { label: "Architecture", color: "#475569" }
 };
 const FIELD_SEC_MAP = {
   "OOP Foundations": "code",
@@ -769,8 +786,8 @@ function populateFloorSelect() {
     }
   });
   const prev = floorFilter;
-  selEl.innerHTML = `<option value="all">All Floors (0–${FLOOR_COUNT - 1})</option>` +
-    names.map((nm, i) => `<option value="${i}">${nm} (${counts[i]})</option>`).join("");
+  selEl.innerHTML = `<option value="all">All Floors</option>` +
+    names.map((nm, i) => `<option value="${i}">${nm.replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} (${counts[i]})</option>`).join("");
   selEl.value = prev;
   if (selEl.value !== prev) {
     floorFilter = "all";
@@ -778,7 +795,11 @@ function populateFloorSelect() {
   }
 }
 
-// 3D Projection (orbits around active pinned point when pivotLocked is ON)
+function syncFloorControlsVisibility() {
+  const show = viewMode === "buildings" ? "grid" : "none";
+  document.getElementById("floorSelectRow").style.display = show;
+  document.getElementById("stackOrderRow").style.display = show;
+}
 const CAM_Z = 3600;
 function updateActivePivot(yShift) {
   if (pivotLocked && pivotId && NODE_MAP[pivotId]) {
@@ -1420,8 +1441,7 @@ function renderTopicList() {
         if (viewMode !== "buildings") {
           viewMode = "buildings";
           document.getElementById("viewMode").value = "buildings";
-          document.getElementById("floorSelect").style.display = "inline-block";
-          document.getElementById("stackOrder").style.display = "inline-block";
+          syncFloorControlsVisibility();
           computePositions();
         }
         floorFilter = isIsoFloor ? "all" : String(grp.floorIdx);
@@ -1489,9 +1509,9 @@ function updatePinUI() {
   if (pinnedNode) {
     banner.classList.add("show");
     bannerText.textContent = pivotLocked
-      ? `Locked Center: ${pinnedNode.label}`
-      : `Pinned (Unlocked): ${pinnedNode.label}`;
-    toggleLockBtn.textContent = pivotLocked ? "Unlock Center" : "Lock Center";
+      ? `Locked: ${pinnedNode.label}`
+      : `Pinned: ${pinnedNode.label}`;
+    toggleLockBtn.textContent = pivotLocked ? "Unlock" : "Lock Center";
     toggleLockBtn.classList.toggle("pin-active", pivotLocked);
   } else {
     banner.classList.remove("show");
@@ -1505,18 +1525,18 @@ function updatePinUI() {
   sidebarPinBtn.disabled = !pinNode;
   sidebarPinBtn.style.opacity = pinNode ? "1" : "0.55";
   sidebarPinBtn.classList.toggle("pin-active", pivotLocked);
-  sidebarPinBtn.textContent = pivotLocked ? "Unlock Center" : (pinnedNode ? "Lock Pin to Center" : "Lock Selected Center");
+  sidebarPinBtn.textContent = pivotLocked ? "Unlock" : (pinnedNode ? "Lock Center" : "Pin & Lock");
 
   sidebarUnpinBtn.disabled = !pivotId;
   sidebarUnpinBtn.style.opacity = pivotId ? "1" : "0.45";
 
   pinBox.classList.toggle("locked", pivotLocked && !!pinnedNode);
   if (pivotLocked && pinnedNode) {
-    pinBox.textContent = `Locked to screen center: ${pinnedNode.label}. Drag rotates around it.`;
+    pinBox.textContent = `Locked: ${pinnedNode.label} (drag orbits around it)`;
   } else if (pinnedNode) {
-    pinBox.textContent = `Pinned: ${pinnedNode.label} (unlocked — free pan active).`;
+    pinBox.textContent = `Pinned: ${pinnedNode.label} (free pan active)`;
   } else {
-    pinBox.textContent = "No pin set. Select or double-click any topic to lock & orbit around it.";
+    pinBox.textContent = "Select or double-click a topic to lock center.";
   }
 
   if (selectedId && NODE_MAP[selectedId]) {
@@ -1775,8 +1795,7 @@ document.getElementById("resetFiltersBtn").onclick = () => {
   document.getElementById("colorBy").value = "field";
   document.getElementById("labelMode").value = "auto";
   document.getElementById("searchInput").value = "";
-  document.getElementById("floorSelect").style.display = "inline-block";
-  document.getElementById("stackOrder").style.display = "inline-block";
+  syncFloorControlsVisibility();
   clearPin();
   populateFieldSelect();
   populateFloorSelect();
@@ -1789,9 +1808,7 @@ document.getElementById("resetFiltersBtn").onclick = () => {
 
 document.getElementById("viewMode").onchange = (e) => {
   viewMode = e.target.value;
-  const isBldg = viewMode === "buildings";
-  document.getElementById("floorSelect").style.display = isBldg ? "inline-block" : "none";
-  document.getElementById("stackOrder").style.display = isBldg ? "inline-block" : "none";
+  syncFloorControlsVisibility();
   computePositions();
   fitCamera(false);
   renderTopicList();
