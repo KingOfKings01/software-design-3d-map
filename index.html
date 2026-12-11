@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>System Design 3D Map v6 (HLD & LLD)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Software Design 3D Map — HLD & LLD Buildings</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  html, body { height: 100%; width: 100%; overflow: hidden; background: #f4f6f9; color: #1e293b; user-select: none; }
+  html, body { height: 100%; width: 100%; overflow: hidden; background: #f4f6f9; color: #1e293b; user-select: none; -webkit-tap-highlight-color: transparent; }
   body { display: flex; flex-direction: column; }
   #topbar {
     flex: 0 0 auto;
@@ -14,13 +14,16 @@
     display: flex; align-items: center; gap: 6px; padding: 7px 12px; z-index: 20;
     box-shadow: 0 1px 4px rgba(0,0,0,0.04); flex-wrap: wrap;
   }
+  #topPrimary { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
+  #topControls { display: contents; }
+  #ctrlToggleBtn { display: none; }
   .title { font-weight: 700; font-size: 14px; color: #0f172a; margin-right: 2px; white-space: nowrap; }
   select, input[type="text"], button {
     height: 30px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 6px;
     background: #fff; color: #1e293b; font-size: 12.5px; cursor: pointer;
   }
   input[type="text"] { width: 165px; cursor: text; }
-  .search-wrap { display: inline-flex; align-items: center; gap: 5px; }
+  .search-wrap { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
   .search-count { font-size: 11px; color: #475569; font-weight: 600; white-space: nowrap; }
   button:hover, select:hover { border-color: #94a3b8; background: #f8fafc; }
   button.active-btn { background: #0f172a; color: #fff; border-color: #0f172a; }
@@ -30,26 +33,27 @@
 
   #workspace { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
   #stage { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  #canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   #canvas:active { cursor: grabbing; }
   #hint {
     position: absolute; top: 10px; left: 10px; font-size: 11.5px; color: #64748b;
-    background: rgba(255,255,255,0.88); padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e8f0;
-    pointer-events: none; z-index: 5; max-width: calc(100% - 90px);
+    background: rgba(255,255,255,0.9); padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e8f0;
+    pointer-events: none; z-index: 5; max-width: calc(100% - 70px);
   }
   #zoomControls {
-    position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 5px; z-index: 10;
+    position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 10;
   }
   #zoomControls button {
-    width: 34px; height: 34px; padding: 0; font-size: 16px; font-weight: 700;
-    box-shadow: 0 2px 6px rgba(15,23,42,0.1);
+    min-width: 36px; height: 36px; padding: 0 7px; font-size: 15px; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.12);
   }
+  #touchModeBtn { font-size: 11px !important; font-weight: 700 !important; }
 
   /* Topics Directory Sidebar */
   #topicPanel {
-    width: 340px; max-width: 85vw; flex: 0 0 auto;
+    width: 345px; max-width: 90vw; flex: 0 0 auto;
     background: #ffffff; border-left: 1px solid #cbd5e1;
-    display: flex; flex-direction: column; min-height: 0; z-index: 15;
+    display: flex; flex-direction: column; min-height: 0; z-index: 18;
     box-shadow: -4px 0 16px rgba(15,23,42,0.06);
   }
   #topicPanel.closed { display: none; }
@@ -67,12 +71,12 @@
   .stat-pill:hover { border-color: #94a3b8; }
   .stat-pill.active { background: #0f172a; color: #fff; }
   .tp-tabs { display: flex; gap: 6px; }
-  .tp-tabs button { flex: 1; height: 27px; font-size: 12px; font-weight: 600; }
+  .tp-tabs button { flex: 1; height: 28px; font-size: 12px; font-weight: 600; }
   .tp-tabs button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-  .tp-body { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; user-select: text; }
+  .tp-body { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; user-select: text; -webkit-overflow-scrolling: touch; }
   .tp-group { border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; overflow: hidden; }
   .tp-group summary {
-    list-style: none; cursor: pointer; padding: 7px 10px; background: #f8fafc;
+    list-style: none; cursor: pointer; padding: 8px 10px; background: #f8fafc;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     font-size: 12px; font-weight: 700; color: #1e293b;
   }
@@ -84,98 +88,132 @@
     background: #dbeafe; color: #1e40af;
   }
   .tp-focus-btn {
-    height: 21px; padding: 0 6px; font-size: 10.5px; font-weight: 600; border-radius: 4px;
+    height: 22px; padding: 0 7px; font-size: 10.5px; font-weight: 600; border-radius: 4px;
     background: #fff; border: 1px solid #cbd5e1; color: #334155;
   }
   .tp-focus-btn:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
   .tp-items { display: flex; flex-direction: column; padding: 4px; gap: 2px; }
   .tp-item {
-    display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 5px;
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 5px;
     font-size: 12px; color: #1e293b; cursor: pointer; text-align: left; border: none; background: transparent; height: auto;
   }
   .tp-item:hover { background: #f1f5f9; }
   .tp-item.selected { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
   .tp-item .tp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tp-item .tp-dom { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: #f1f5f9; color: #475569; }
+  .tp-item .tp-dom.hld { background: #dbeafe; color: #1e40af; }
+  .tp-item .tp-dom.lld { background: #ccfbf1; color: #0f766e; }
   .tp-item .tp-known { font-size: 11px; color: #16a34a; font-weight: 700; }
 
   #drawer {
     position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff;
-    border-top: 1px solid #cbd5e1; padding: 12px 18px; z-index: 30;
-    box-shadow: 0 -4px 16px rgba(15,23,42,0.08);
+    border-top: 1px solid #cbd5e1; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 30;
+    box-shadow: 0 -4px 18px rgba(15,23,42,0.12);
     display: none; flex-direction: column; gap: 8px;
-    max-height: 36vh; overflow-y: auto;
+    max-height: 44vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   #drawer.open { display: flex; }
-  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .drawer-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; flex-wrap: wrap; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .drawer-title { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 700; flex-wrap: wrap; }
+  .drawer-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: #fff; }
   .domain-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: #334155; }
-  .desc-text { font-size: 13px; color: #334155; line-height: 1.4; }
+  .domain-tag.hld { background: #dbeafe; color: #1e40af; }
+  .domain-tag.lld { background: #ccfbf1; color: #0f766e; }
+  .guide-bar {
+    font-size: 12px; color: #1e293b; background: #f8fafc; border-left: 3px solid #2563eb;
+    padding: 6px 10px; border-radius: 0 6px 6px 0; line-height: 1.4;
+  }
   .kw-box { font-size: 11.5px; color: #475569; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; display: inline-block; }
-  .nav-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .nav-col { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; }
   .nav-col h4 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 5px; }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; }
   .chip {
-    font-size: 11.5px; padding: 2px 7px; border-radius: 5px; background: #fff;
+    font-size: 11.5px; padding: 3px 8px; border-radius: 5px; background: #fff;
     border: 1px solid #cbd5e1; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
   }
   .chip:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+  .chip.bridge-chip { border-color: #f59e0b; background: #fffbeb; }
+  .chip.bridge-chip:hover { background: #fef3c7; border-color: #d97706; color: #92400e; }
   .chip .fl-tag { font-size: 10px; font-weight: 700; color: #64748b; }
   .btn-known.active { background: #0f172a; color: #fff; border-color: #0f172a; }
   .btn-close { background: #f1f5f9; font-weight: 700; }
 
-  @media (max-width: 900px) {
-    #topicPanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(330px, 88vw); }
+  @media (max-width: 1020px) {
+    #topPrimary { width: 100%; justify-content: space-between; }
+    #topPrimary .search-wrap { flex: 1; }
+    #topPrimary input[type="text"] { width: 100%; min-width: 90px; }
+    #ctrlToggleBtn { display: inline-flex; align-items: center; }
+    #topControls { display: none; width: 100%; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
+    #topbar.ctrl-open #topControls { display: flex; }
+    #topControls select { flex: 1 1 140px; }
+    .legend { margin-left: 0; width: 100%; }
+    #topicPanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(340px, 90vw); }
+  }
+  @media (max-width: 680px) {
+    .title { font-size: 13px; }
+    .nav-grid { grid-template-columns: 1fr; }
+    #drawer { max-height: 48vh; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    select, input[type="text"], button { height: 34px; font-size: 13px; }
+    input[type="text"] { font-size: 16px; } /* prevents iOS Safari auto-zoom */
+    .chip { padding: 5px 9px; font-size: 12px; }
+    #hint { font-size: 10.5px; padding: 3px 8px; }
   }
 </style>
 </head>
 <body>
 
 <div id="topbar">
-  <span class="title">System Design 3D Map</span>
-  <button id="listBtn" class="active-btn" title="Toggle full list & count of topics">Topics: 304</button>
-  <select id="viewMode" title="Switch 3D Layout">
-    <option value="floors">Floors View (Ground → Top)</option>
-    <option value="tree">3D Branch Tree View</option>
-  </select>
-  <select id="domainFilter" title="Filter HLD / LLD">
-    <option value="all">All Domains (HLD + LLD)</option>
-    <option value="HLD">HLD Only (142)</option>
-    <option value="LLD">LLD Only (162)</option>
-  </select>
-  <select id="floorSelect" title="Select Floor"></select>
-  <select id="stackOrder" title="How to Sort Topics onto Floors">
-    <option value="layer">Sort by Topic Layer (8 Floors)</option>
-    <option value="diff">Sort by Learning Depth (8 Floors)</option>
-    <option value="year">Sort by Historical Era (8 Floors)</option>
-  </select>
-  <select id="labelMode" title="Manage floating labels density">
-    <option value="auto">Labels: Clean (No Overlap)</option>
-    <option value="hover">Labels: Hover / Selected</option>
-    <option value="all">Labels: Show All</option>
-  </select>
-  <span class="search-wrap">
-    <input type="text" id="searchInput" placeholder="Search topic, section, keyword...">
-    <span id="searchCount" class="search-count"></span>
-  </span>
-  <button id="resetBtn" title="Fit map cleanly in view">Fit View</button>
+  <div id="topPrimary">
+    <span class="title">Software Design 3D</span>
+    <button id="listBtn" class="active-btn" title="Toggle full list & count of topics">Topics: 304</button>
+    <span class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search topic, branch, keyword...">
+      <span id="searchCount" class="search-count"></span>
+    </span>
+    <button id="ctrlToggleBtn" title="Show filters & layout options">Filters ▾</button>
+  </div>
 
-  <div class="legend">
-    <span><i class="dot" style="background:#8b5cf6"></i>Theory</span>
-    <span><i class="dot" style="background:#3b82f6"></i>Component</span>
-    <span><i class="dot" style="background:#f97316"></i>Algorithm</span>
-    <span><i class="dot" style="background:#14b8a6"></i>Pattern</span>
-    <span><i class="ring-dot"></i>Known</span>
+  <div id="topControls">
+    <select id="viewMode" title="Switch 3D Layout">
+      <option value="buildings">Twin Buildings + Bridges (HLD ⇄ LLD)</option>
+      <option value="tree">3D Branch Trees + Bridges</option>
+    </select>
+    <select id="domainFilter" title="Filter Building (HLD / LLD)">
+      <option value="all">Both Buildings (HLD + LLD · 304)</option>
+      <option value="HLD">HLD Building Only (142)</option>
+      <option value="LLD">LLD Building Only (162)</option>
+    </select>
+    <select id="floorSelect" title="Select Floor"></select>
+    <select id="stackOrder" title="How to Sort Topics onto Floors">
+      <option value="branch">Sort by Floors & Branches (11 Floors)</option>
+      <option value="diff">Sort by Learning Depth (11 Floors)</option>
+      <option value="year">Sort by Historical Era (11 Floors)</option>
+    </select>
+    <select id="labelMode" title="Manage floating labels density">
+      <option value="auto">Labels: Clean (No Overlap)</option>
+      <option value="hover">Labels: Hover / Selected</option>
+      <option value="all">Labels: Show All</option>
+    </select>
+    <button id="resetBtn" title="Fit map cleanly in view">Fit View</button>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#8b5cf6"></i>Theory</span>
+      <span><i class="dot" style="background:#3b82f6"></i>Component</span>
+      <span><i class="dot" style="background:#f97316"></i>Algorithm</span>
+      <span><i class="dot" style="background:#14b8a6"></i>Pattern</span>
+      <span><i class="ring-dot"></i>Known</span>
+    </div>
   </div>
 </div>
 
 <div id="workspace">
   <div id="stage">
-    <div id="hint">Drag: Rotate 3D • Right-Drag / Shift+Drag: Pan • Scroll: Zoom • Hover: Peek Label • Click: Inspect</div>
+    <div id="hint">Drag: Rotate • Right/2-Finger: Pan • Scroll/Pinch: Zoom • Tap Ball: Learning Guide</div>
     <canvas id="canvas"></canvas>
     <div id="zoomControls">
+      <button id="touchModeBtn" title="Switch 1-finger drag between Rotate and Pan">Rotate</button>
       <button id="ziBtn" title="Zoom in">+</button>
       <button id="zoBtn" title="Zoom out">−</button>
       <button id="fitBtn" title="Fit to screen">⟲</button>
@@ -190,8 +228,8 @@
       </div>
       <div class="tp-stats" id="tpStats"></div>
       <div class="tp-tabs">
-        <button id="tabFloor" class="active">By Floor (8)</button>
-        <button id="tabSection">By Section (25)</button>
+        <button id="tabFloor" class="active">By Floor (11)</button>
+        <button id="tabSection">By Branch / Sec</button>
       </div>
     </div>
     <div class="tp-body" id="tpBody"></div>
@@ -203,27 +241,32 @@
     <div class="drawer-title">
       <span id="dTitle">Topic</span>
       <span id="dDomain" class="domain-tag">HLD</span>
-      <span id="dCat" class="badge">Theory</span>
       <span id="dFloorBadge" class="domain-tag">Floor 0</span>
+      <span id="dCat" class="badge">Theory</span>
     </div>
-    <div style="display:flex; gap:8px;">
+    <div class="drawer-actions">
+      <button id="dPrevBtn" title="Jump to prerequisite topic">← Before</button>
+      <button id="dNextBtn" title="Jump to next topic">After →</button>
       <button id="dKnownBtn" class="btn-known">Mark as Known</button>
       <button id="dCloseBtn" class="btn-close">✕</button>
     </div>
   </div>
-  <div class="desc-text" id="dDesc"></div>
-  <div><span class="kw-box" id="dKeywords"></span></div>
+  <div class="guide-bar" id="dGuide"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+    <span class="kw-box" id="dDesc"></span>
+    <span class="kw-box" id="dKeywords"></span>
+  </div>
   <div class="nav-grid">
     <div class="nav-col">
-      <h4>Learn Before (Prerequisites)</h4>
+      <h4>1. Learn Before (Comes First)</h4>
       <div class="chips" id="dBefore"></div>
     </div>
     <div class="nav-col">
-      <h4>Learn After (Next Steps)</h4>
+      <h4>2. Learn After (Next Steps)</h4>
       <div class="chips" id="dAfter"></div>
     </div>
     <div class="nav-col">
-      <h4>HLD ⇄ LLD Cross-Connections</h4>
+      <h4>3. Bridges (HLD ⇄ LLD Link)</h4>
       <div class="chips" id="dBridge"></div>
     </div>
   </div>
@@ -242,49 +285,91 @@ const CAT_NAMES = {
   algorithm: "Algorithm / Mechanism",
   pattern: "Pattern / Structure"
 };
-const FLOOR_COUNT = 8;
+const FLOOR_COUNT = 11;
 const FLOOR_CONFIGS = {
-  layer: [
-    "Floor 0: Foundations & OOP Basics",
-    "Floor 1: Networking & API Contracts",
-    "Floor 2: Compute, Principles & App Arch",
-    "Floor 3: Storage, Databases & Algorithms",
-    "Floor 4: Caching, Messaging & Concurrency",
-    "Floor 5: GoF Patterns & Testing",
-    "Floor 6: Distributed Systems & Security",
-    "Floor 7: Case Studies & LLD Practice"
+  branch: [
+    "Floor 0: Foundations / OOP Basics",
+    "Floor 1: Networking / Clean Code & UML",
+    "Floor 2: Compute / Design Principles",
+    "Floor 3: Data Stores / Algorithms",
+    "Floor 4: DB Scaling & Cache / DB Schema",
+    "Floor 5: Messaging & Geo / APIs & Testing",
+    "Floor 6: Dist Theory / GoF Creational & Struct",
+    "Floor 7: Consensus & Locks / GoF Behavioral",
+    "Floor 8: Reliability & Obs / App Architecture",
+    "Floor 9: Security & Ops / Concurrency",
+    "Floor 10: Case Studies / LLD Problems"
   ],
   diff: [
-    "Floor 0: Ground (Core Foundations)",
-    "Floor 1: Basics (Building Blocks)",
-    "Floor 2: Basics (OOP, Data & Security)",
-    "Floor 3: Intermediate (Infra & APIs)",
-    "Floor 4: Intermediate (Arch & Concurrency)",
-    "Floor 5: Intermediate (Patterns & Practice)",
-    "Floor 6: Advanced (Distributed Systems)",
-    "Floor 7: Top (Deep Internals & Mastery)"
+    "Floor 0: Ground — Core Roots",
+    "Floor 1: Foundations — Core Concepts",
+    "Floor 2: Basics — Essential Blocks",
+    "Floor 3: Basics — Applied Mechanics",
+    "Floor 4: Intermediate — Systems & Data",
+    "Floor 5: Intermediate — Patterns & APIs",
+    "Floor 6: Intermediate — Arch & Concurrency",
+    "Floor 7: Intermediate — Practice & Deep Dive",
+    "Floor 8: Advanced — Distributed Scale",
+    "Floor 9: Advanced — Internals & Tuning",
+    "Floor 10: Penthouse — Mastery & Synthesis"
   ],
   year: [
-    "Floor 0: Era 1 — Pioneers (< 1974)",
-    "Floor 1: Era 2 — Distributed Roots (1974–1987)",
-    "Floor 2: Era 3 — Web & OOP Rise (1988–1994)",
-    "Floor 3: Era 4 — Internet Scale (1995–1998)",
-    "Floor 4: Era 5 — Early Cloud (1999–2003)",
-    "Floor 5: Era 6 — NoSQL & Services (2004–2008)",
-    "Floor 6: Era 7 — Streaming & Mobile (2009–2012)",
-    "Floor 7: Era 8 — Cloud-Native & AI (2013+)"
+    "Floor 0: Era 1 (< 1968)",
+    "Floor 1: Era 2 (1968–1975)",
+    "Floor 2: Era 3 (1976–1984)",
+    "Floor 3: Era 4 (1985–1990)",
+    "Floor 4: Era 5 (1991–1994)",
+    "Floor 5: Era 6 (1995–1998)",
+    "Floor 6: Era 7 (1999–2002)",
+    "Floor 7: Era 8 (2003–2006)",
+    "Floor 8: Era 9 (2007–2010)",
+    "Floor 9: Era 10 (2011–2013)",
+    "Floor 10: Era 11 (2014+)"
   ]
 };
-const LAYER_FLOOR_MAP = {
-  "Foundations": 0, "OOP Foundations": 0, "Clean Code": 0, "Modeling & UML": 0,
-  "Networking": 1, "API & Contracts": 1,
-  "Compute & Services": 2, "Design Principles": 2, "Application Architecture": 2,
-  "Storage & Databases": 3, "Data & Schema": 3, "Data Structures & Algorithms": 3,
-  "Caching": 4, "Messaging & Pipelines": 4, "Concurrency": 4,
-  "GoF Design Patterns": 5, "Testing": 5,
-  "Distributed Systems": 6, "Probabilistic & Geo": 6, "Reliability": 6, "Observability": 6, "Security": 6, "Delivery & Ops": 6,
-  "HLD Case Studies": 7, "LLD Practice Problems": 7
-};
+const HLD_F3_IDS = new Set(["db","sqldb","kv","doc","wide","graphdb","tsdb","vecdb","search","obj","blk","olap","lake"]);
+const HLD_F6_IDS = new Set(["dist","cap","consis","acid","clock","order","idemp","cqrs","es"]);
+const LLD_F6_IDS = new Set(["pat","pcreate","singleton","factory","absf","builder","proto","pstruct","adapter","bridge","composite","deco","facade","fly","prox"]);
+
+function getBranchFloorInfo(n) {
+  const s = n.sec, i = n.id;
+  if (n.domain === "HLD") {
+    if (s === "Foundations") return { floor: 0, branch: ["hld","req","trade","frame"].includes(i) ? "Core Principles" : "Scale & Metrics" };
+    if (s === "Networking") return { floor: 1, branch: ["net","osi","tcp","http","tls","dns"].includes(i) ? "Core Transport & DNS" : "Edge, Proxies & APIs" };
+    if (s === "Compute & Services") return { floor: 2, branch: ["comp","mono","apigw","ratelim","svcdisc","mesh","bff","strangler"].includes(i) ? "Service Architecture" : "Containers & Scaling" };
+    if (s === "Storage & Databases") {
+      if (HLD_F3_IDS.has(i)) return { floor: 3, branch: ["db","sqldb","kv","doc","wide","graphdb","tsdb","vecdb"].includes(i) ? "Relational & NoSQL Engines" : "Search, Objects & Analytics" };
+      return { floor: 4, branch: "DB Scaling & Internals" };
+    }
+    if (s === "Caching") return { floor: 4, branch: "Distributed Caching" };
+    if (s === "Messaging & Pipelines") return { floor: 5, branch: "Messaging & Pipelines" };
+    if (s === "Probabilistic & Geo") return { floor: 5, branch: "Probabilistic & Geo" };
+    if (s === "Distributed Systems") {
+      if (HLD_F6_IDS.has(i)) return { floor: 6, branch: ["dist","cap","consis","acid"].includes(i) ? "Theory & Consistency" : "Clocks, Events & Idempotency" };
+      return { floor: 7, branch: ["fd","gossip","quorum","leader","cons","split"].includes(i) ? "Consensus & Leader Election" : "Transactions, Locks & Sync" };
+    }
+    if (s === "Reliability") return { floor: 8, branch: "Reliability & Failover" };
+    if (s === "Observability") return { floor: 8, branch: "Observability & Tracing" };
+    if (s === "Security") return { floor: 9, branch: "Security & Auth" };
+    if (s === "Delivery & Ops") return { floor: 9, branch: "Delivery & Ops" };
+    return { floor: 10, branch: ["case","urls","tw","chat","yt","uber","drive","notif"].includes(i) ? "Social, Media & Real-Time" : "Infra, Commerce & AI" };
+  }
+  if (s === "OOP Foundations") return { floor: 0, branch: ["lld","cls","ctor","mem","acc","iface","abs","enum","gen","imm","ref","memm"].includes(i) ? "Classes, Memory & Types" : "4 Pillars & Polymorphism" };
+  if (s === "Clean Code") return { floor: 1, branch: "Clean Code" };
+  if (s === "Modeling & UML") return { floor: 1, branch: "Modeling & UML" };
+  if (s === "Design Principles") return { floor: 2, branch: ["solid","srp","ocp","lsp","isp","dip"].includes(i) ? "SOLID Principles" : "Modularity & Simplicity" };
+  if (s === "Data Structures & Algorithms") return { floor: 3, branch: ["dsalgo","bigo","arr","stk","hasht","sortsr","rec"].includes(i) ? "Linear & Hash Structures" : "Trees, Graphs & Tries" };
+  if (s === "Data & Schema") return { floor: 4, branch: ["schema","er","norm","denorm","orm","migr"].includes(i) ? "Schema & Normalization" : "Indexing & Transactions" };
+  if (s === "API & Contracts") return { floor: 5, branch: "API & Contracts" };
+  if (s === "Testing") return { floor: 5, branch: "Testing & TDD" };
+  if (s === "GoF Design Patterns") {
+    if (LLD_F6_IDS.has(i)) return { floor: 6, branch: ["pat","pcreate","singleton","factory","absf","builder","proto"].includes(i) ? "Creational Patterns" : "Structural Patterns" };
+    return { floor: 7, branch: ["pbehav","chain","cmd","interp","iter","medi","memento","obsv","state","strat","tmpl","visit"].includes(i) ? "Behavioral Patterns" : "Extended Patterns" };
+  }
+  if (s === "Application Architecture") return { floor: 8, branch: ["layer","mvc","hex","carch","di"].includes(i) ? "Layered & Clean Arch" : "DDD & Persistence" };
+  if (s === "Concurrency") return { floor: 9, branch: ["conc","pt","ctxs","tpool","race","lock","cond","atom","vis"].includes(i) ? "Threads, Locks & Atomics" : "Async, Actors & Safe Structs" };
+  return { floor: 10, branch: ["prac","park","tic","vend","atm","elev","lib","ed","fs"].includes(i) ? "Classic OOP Systems" : "Concurrency & Scale LLD" };
+}
 
 const NODES = [{"id":"hld","label":"High-Level Design (HLD)","domain":"HLD","cat":"theory","diff":0,"year":1970,"desc":"","kw":"system architecture, scalability","before":[],"after":["req","scal","trade","net","comp","db","dist","obs","sec"],"bridge":["lld"],"sec":"Foundations"},{"id":"req","label":"Requirements (Functional / Non-Functional)","domain":"HLD","cat":"theory","diff":0,"year":1985,"desc":"","kw":"NFR, scope","before":["hld"],"after":["est","avail","frame"],"bridge":[],"sec":"Foundations"},{"id":"est","label":"Back-of-envelope Estimation","domain":"HLD","cat":"theory","diff":0,"year":1990,"desc":"","kw":"QPS, storage, bandwidth","before":["req"],"after":["lat","frame"],"bridge":[],"sec":"Foundations"},{"id":"lat","label":"Latency Numbers & Throughput","domain":"HLD","cat":"theory","diff":0,"year":1990,"desc":"","kw":"p99, tail latency","before":["est"],"after":[],"bridge":[],"sec":"Foundations"},{"id":"scal","label":"Scalability (Vertical / Horizontal)","domain":"HLD","cat":"theory","diff":0,"year":1995,"desc":"","kw":"scale up, scale out","before":["hld"],"after":["autoscale"],"bridge":[],"sec":"Foundations"},{"id":"avail","label":"Availability & Reliability","domain":"HLD","cat":"theory","diff":0,"year":1985,"desc":"","kw":"nines, uptime","before":["req"],"after":["sla","redund"],"bridge":[],"sec":"Foundations"},{"id":"sla","label":"SLA / SLO / SLI","domain":"HLD","cat":"theory","diff":1,"year":2003,"desc":"","kw":"error budget","before":["avail"],"after":["alert"],"bridge":[],"sec":"Foundations"},{"id":"trade","label":"Trade-off Thinking","domain":"HLD","cat":"theory","diff":0,"year":1990,"desc":"","kw":"latency vs consistency","before":["hld"],"after":["frame"],"bridge":[],"sec":"Foundations"},{"id":"frame","label":"Interview Framework","domain":"HLD","cat":"theory","diff":1,"year":2015,"desc":"","kw":"step by step approach","before":["req","est","trade"],"after":["case"],"bridge":[],"sec":"Foundations"},{"id":"net","label":"Networking & Protocols","domain":"HLD","cat":"theory","diff":0,"year":1974,"desc":"","kw":"TCP vs UDP, HTTP, WebSockets","before":["hld"],"after":["osi","dns","cdn","lb","proxy"],"bridge":["api"],"sec":"Networking"},{"id":"osi","label":"OSI & TCP/IP Model","domain":"HLD","cat":"theory","diff":0,"year":1984,"desc":"","kw":"","before":["net"],"after":["tcp"],"bridge":[],"sec":"Networking"},{"id":"tcp","label":"TCP & UDP Internals","domain":"HLD","cat":"theory","diff":1,"year":1981,"desc":"","kw":"handshake, congestion control","before":["osi"],"after":["http"],"bridge":[],"sec":"Networking"},{"id":"http","label":"HTTP/1.1, 2, 3","domain":"HLD","cat":"theory","diff":1,"year":1991,"desc":"","kw":"QUIC","before":["tcp"],"after":["tls","ws","rpc"],"bridge":[],"sec":"Networking"},{"id":"tls","label":"TLS / HTTPS","domain":"HLD","cat":"theory","diff":1,"year":1995,"desc":"","kw":"certificates","before":["http"],"after":["enc"],"bridge":[],"sec":"Networking"},{"id":"dns","label":"DNS & Routing","domain":"HLD","cat":"component","diff":0,"year":1983,"desc":"","kw":"A record, CNAME, Anycast","before":["net"],"after":["cdn"],"bridge":[],"sec":"Networking"},{"id":"cdn","label":"CDN (Content Delivery)","domain":"HLD","cat":"component","diff":1,"year":1998,"desc":"","kw":"edge caching, push vs pull","before":["dns","net"],"after":["cache","cinv","yt"],"bridge":[],"sec":"Networking"},{"id":"lb","label":"Load Balancers","domain":"HLD","cat":"component","diff":1,"year":1995,"desc":"","kw":"L4 vs L7, health checks","before":["net"],"after":["lbalgo","proxy","apigw","svcdisc","deploy"],"bridge":[],"sec":"Networking"},{"id":"lbalgo","label":"LB Routing Algorithms","domain":"HLD","cat":"algorithm","diff":2,"year":1999,"desc":"","kw":"round robin, least connections","before":["lb"],"after":["chash"],"bridge":[],"sec":"Networking"},{"id":"proxy","label":"Forward & Reverse Proxy","domain":"HLD","cat":"component","diff":1,"year":1996,"desc":"","kw":"","before":["net","lb"],"after":[],"bridge":[],"sec":"Networking"},{"id":"ws","label":"WebSockets, SSE, Long Polling","domain":"HLD","cat":"component","diff":1,"year":2011,"desc":"","kw":"realtime","before":["http"],"after":["chat","uber"],"bridge":[],"sec":"Networking"},{"id":"rpc","label":"REST vs gRPC vs GraphQL","domain":"HLD","cat":"pattern","diff":1,"year":2000,"desc":"","kw":"","before":["http"],"after":[],"bridge":["api"],"sec":"Networking"},{"id":"comp","label":"Compute & Services","domain":"HLD","cat":"component","diff":0,"year":1985,"desc":"","kw":"stateless, horizontal scaling","before":["hld"],"after":["mono","vm"],"bridge":["oop"],"sec":"Compute & Services"},{"id":"mono","label":"Monolith vs Microservices","domain":"HLD","cat":"theory","diff":1,"year":2011,"desc":"","kw":"service boundaries","before":["comp"],"after":["apigw","svcdisc","strangler","mq","cqrs","trace"],"bridge":["solid","dto","aggr"],"sec":"Compute & Services"},{"id":"apigw","label":"API Gateway","domain":"HLD","cat":"component","diff":2,"year":2012,"desc":"","kw":"auth offloading","before":["lb","mono"],"after":["ratelim","bff"],"bridge":["api","err","oauth"],"sec":"Compute & Services"},{"id":"ratelim","label":"Rate Limiting Algorithms","domain":"HLD","cat":"algorithm","diff":2,"year":1996,"desc":"","kw":"token bucket, sliding window","before":["apigw"],"after":["shed","ddos","rlsvc","rlld"],"bridge":["conc"],"sec":"Compute & Services"},{"id":"svcdisc","label":"Service Discovery","domain":"HLD","cat":"component","diff":2,"year":2013,"desc":"","kw":"Consul, DNS-based","before":["mono","lb"],"after":["mesh"],"bridge":[],"sec":"Compute & Services"},{"id":"mesh","label":"Service Mesh & Sidecar","domain":"HLD","cat":"pattern","diff":3,"year":2016,"desc":"","kw":"Istio","before":["svcdisc"],"after":[],"bridge":[],"sec":"Compute & Services"},{"id":"bff","label":"BFF & API Composition","domain":"HLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["apigw"],"after":[],"bridge":[],"sec":"Compute & Services"},{"id":"strangler","label":"Strangler Fig Migration","domain":"HLD","cat":"pattern","diff":2,"year":2004,"desc":"","kw":"","before":["mono"],"after":[],"bridge":[],"sec":"Compute & Services"},{"id":"vm","label":"Virtualization","domain":"HLD","cat":"theory","diff":1,"year":1999,"desc":"","kw":"hypervisor","before":["comp"],"after":["cont"],"bridge":[],"sec":"Compute & Services"},{"id":"cont","label":"Containers & Docker","domain":"HLD","cat":"component","diff":1,"year":2013,"desc":"","kw":"","before":["vm"],"after":["k8s","serverless","cicd"],"bridge":[],"sec":"Compute & Services"},{"id":"k8s","label":"Kubernetes & Orchestration","domain":"HLD","cat":"component","diff":2,"year":2014,"desc":"","kw":"pods, scheduler","before":["cont"],"after":["autoscale"],"bridge":[],"sec":"Compute & Services"},{"id":"serverless","label":"Serverless / FaaS","domain":"HLD","cat":"component","diff":2,"year":2014,"desc":"","kw":"Lambda","before":["cont"],"after":[],"bridge":[],"sec":"Compute & Services"},{"id":"autoscale","label":"Autoscaling","domain":"HLD","cat":"algorithm","diff":2,"year":2009,"desc":"","kw":"HPA","before":["k8s","scal"],"after":[],"bridge":[],"sec":"Compute & Services"},{"id":"db","label":"Databases (SQL & NoSQL)","domain":"HLD","cat":"component","diff":0,"year":1970,"desc":"","kw":"ACID vs BASE","before":["hld"],"after":["sqldb","kv","doc","wide","graphdb","tsdb","vecdb","search","obj","blk","repl","shard","cache"],"bridge":["schema"],"sec":"Storage & Databases"},{"id":"sqldb","label":"Relational DB Internals","domain":"HLD","cat":"component","diff":1,"year":1974,"desc":"","kw":"PostgreSQL, MySQL","before":["db"],"after":["olap","wal","polyg","cdc","acid"],"bridge":["schema","idx"],"sec":"Storage & Databases"},{"id":"kv","label":"Key-Value Stores","domain":"HLD","cat":"component","diff":1,"year":2007,"desc":"","kw":"Redis, DynamoDB","before":["db"],"after":["polyg","urls"],"bridge":[],"sec":"Storage & Databases"},{"id":"doc","label":"Document Stores","domain":"HLD","cat":"component","diff":1,"year":2009,"desc":"","kw":"MongoDB","before":["db"],"after":["polyg"],"bridge":[],"sec":"Storage & Databases"},{"id":"wide","label":"Wide-Column Stores","domain":"HLD","cat":"component","diff":2,"year":2006,"desc":"","kw":"Cassandra, Bigtable","before":["db"],"after":["polyg"],"bridge":[],"sec":"Storage & Databases"},{"id":"graphdb","label":"Graph Databases","domain":"HLD","cat":"component","diff":2,"year":2010,"desc":"","kw":"Neo4j","before":["db"],"after":[],"bridge":[],"sec":"Storage & Databases"},{"id":"tsdb","label":"Time-Series DBs","domain":"HLD","cat":"component","diff":2,"year":2013,"desc":"","kw":"InfluxDB","before":["db"],"after":[],"bridge":[],"sec":"Storage & Databases"},{"id":"vecdb","label":"Vector Databases","domain":"HLD","cat":"component","diff":2,"year":2020,"desc":"","kw":"embeddings, ANN","before":["db"],"after":["llm"],"bridge":[],"sec":"Storage & Databases"},{"id":"search","label":"Search Engines & Inverted Index","domain":"HLD","cat":"component","diff":2,"year":2004,"desc":"","kw":"Elasticsearch, Lucene","before":["db"],"after":["tah"],"bridge":[],"sec":"Storage & Databases"},{"id":"obj","label":"Object Storage (S3)","domain":"HLD","cat":"component","diff":1,"year":2006,"desc":"","kw":"blob","before":["db"],"after":["lake","yt","drive"],"bridge":[],"sec":"Storage & Databases"},{"id":"blk","label":"Block & File Storage","domain":"HLD","cat":"component","diff":1,"year":1990,"desc":"","kw":"SAN, NFS","before":["db"],"after":[],"bridge":[],"sec":"Storage & Databases"},{"id":"olap","label":"Data Warehouse & OLAP","domain":"HLD","cat":"component","diff":2,"year":1995,"desc":"","kw":"columnar","before":["sqldb"],"after":["lake"],"bridge":[],"sec":"Storage & Databases"},{"id":"lake","label":"Data Lake & Lakehouse","domain":"HLD","cat":"component","diff":2,"year":2010,"desc":"","kw":"","before":["olap","obj"],"after":["batch"],"bridge":[],"sec":"Storage & Databases"},{"id":"wal","label":"WAL & Durability","domain":"HLD","cat":"algorithm","diff":2,"year":1992,"desc":"","kw":"fsync, redo log","before":["sqldb"],"after":["lsm"],"bridge":[],"sec":"Storage & Databases"},{"id":"lsm","label":"LSM Tree & SSTable","domain":"HLD","cat":"algorithm","diff":3,"year":1996,"desc":"","kw":"compaction, memtable","before":["wal"],"after":["rwheavy"],"bridge":["skip","idx"],"sec":"Storage & Databases"},{"id":"repl","label":"DB Replication","domain":"HLD","cat":"component","diff":1,"year":1990,"desc":"","kw":"leader-follower, read replicas","before":["db"],"after":["shard","rwheavy","dist","cap","quorum","merkle","mreg"],"bridge":["idx"],"sec":"Storage & Databases"},{"id":"shard","label":"Sharding & Partitioning","domain":"HLD","cat":"algorithm","diff":2,"year":2004,"desc":"","kw":"shard key","before":["db","repl"],"after":["chash","rebal"],"bridge":["schema"],"sec":"Storage & Databases"},{"id":"chash","label":"Consistent Hashing","domain":"HLD","cat":"algorithm","diff":3,"year":1997,"desc":"","kw":"hash ring, virtual nodes, rendezvous","before":["shard","lbalgo"],"after":["rebal","hotkey","dkv","dcache"],"bridge":["dsalgo"],"sec":"Storage & Databases"},{"id":"rebal","label":"Rebalancing & Hot Partitions","domain":"HLD","cat":"algorithm","diff":3,"year":2008,"desc":"","kw":"","before":["shard","chash"],"after":[],"bridge":[],"sec":"Storage & Databases"},{"id":"polyg","label":"Polyglot Persistence","domain":"HLD","cat":"theory","diff":2,"year":2011,"desc":"","kw":"","before":["kv","doc","wide","sqldb"],"after":[],"bridge":[],"sec":"Storage & Databases"},{"id":"rwheavy","label":"Read-heavy vs Write-heavy Design","domain":"HLD","cat":"theory","diff":2,"year":2005,"desc":"","kw":"","before":["repl","lsm"],"after":[],"bridge":[],"sec":"Storage & Databases"},{"id":"cache","label":"Distributed Caching","domain":"HLD","cat":"component","diff":1,"year":2003,"desc":"","kw":"Redis, Memcached","before":["db","cdn"],"after":["evict","cpol","hotkey","mlc","tw","rlsvc"],"bridge":["dsalgo","hasht"],"sec":"Caching"},{"id":"evict","label":"Cache Eviction Policies","domain":"HLD","cat":"algorithm","diff":2,"year":1966,"desc":"","kw":"LRU, LFU, FIFO","before":["cache"],"after":["dcache","lru"],"bridge":["dsalgo"],"sec":"Caching"},{"id":"cpol","label":"Cache Write Policies","domain":"HLD","cat":"pattern","diff":2,"year":2003,"desc":"","kw":"cache-aside, write-through, write-back","before":["cache"],"after":["cinv","stamp"],"bridge":[],"sec":"Caching"},{"id":"cinv","label":"Cache Invalidation","domain":"HLD","cat":"pattern","diff":2,"year":2003,"desc":"","kw":"TTL","before":["cpol","cdn"],"after":[],"bridge":[],"sec":"Caching"},{"id":"stamp","label":"Stampede & Penetration","domain":"HLD","cat":"pattern","diff":3,"year":2010,"desc":"","kw":"thundering herd","before":["cpol","bloom"],"after":[],"bridge":[],"sec":"Caching"},{"id":"hotkey","label":"Hot Key Problem","domain":"HLD","cat":"pattern","diff":3,"year":2012,"desc":"","kw":"","before":["cache","chash"],"after":[],"bridge":[],"sec":"Caching"},{"id":"mlc","label":"Multi-level Cache","domain":"HLD","cat":"component","diff":2,"year":2005,"desc":"","kw":"L1, L2, local cache","before":["cache"],"after":[],"bridge":[],"sec":"Caching"},{"id":"mq","label":"Message Queues & Brokers","domain":"HLD","cat":"component","diff":2,"year":2007,"desc":"","kw":"Kafka, RabbitMQ","before":["mono"],"after":["pubsub","kafka","deliv","dlq","backp","saga","notif"],"bridge":["pat","conc","pbehav"],"sec":"Messaging & Pipelines"},{"id":"pubsub","label":"Pub-Sub & Event-Driven","domain":"HLD","cat":"pattern","diff":2,"year":2008,"desc":"","kw":"","before":["mq"],"after":["cqrs","tw"],"bridge":["pbehav","obsv"],"sec":"Messaging & Pipelines"},{"id":"kafka","label":"Kafka Internals","domain":"HLD","cat":"component","diff":3,"year":2011,"desc":"","kw":"partition, offset, consumer group","before":["mq"],"after":["stream","cdc","chat"],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"deliv","label":"Delivery Semantics","domain":"HLD","cat":"theory","diff":3,"year":2010,"desc":"","kw":"at-least-once, exactly-once","before":["mq"],"after":["outbox","idemp"],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"dlq","label":"DLQ & Poison Messages","domain":"HLD","cat":"pattern","diff":2,"year":2008,"desc":"","kw":"","before":["mq"],"after":[],"bridge":["err"],"sec":"Messaging & Pipelines"},{"id":"backp","label":"Backpressure","domain":"HLD","cat":"algorithm","diff":3,"year":2012,"desc":"","kw":"","before":["mq"],"after":[],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"stream","label":"Stream Processing","domain":"HLD","cat":"component","diff":3,"year":2013,"desc":"","kw":"Flink, windowing","before":["kafka"],"after":["lam"],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"batch","label":"Batch Processing (MapReduce)","domain":"HLD","cat":"algorithm","diff":2,"year":2004,"desc":"","kw":"Spark","before":["lake"],"after":["lam","llm"],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"lam","label":"Lambda & Kappa Architecture","domain":"HLD","cat":"pattern","diff":3,"year":2014,"desc":"","kw":"","before":["stream","batch"],"after":[],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"cdc","label":"CDC & ETL","domain":"HLD","cat":"component","diff":2,"year":2012,"desc":"","kw":"Debezium","before":["kafka","sqldb"],"after":["outbox"],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"outbox","label":"Outbox Pattern","domain":"HLD","cat":"pattern","diff":3,"year":2015,"desc":"","kw":"","before":["cdc","deliv"],"after":[],"bridge":[],"sec":"Messaging & Pipelines"},{"id":"dist","label":"Distributed Systems Theory","domain":"HLD","cat":"theory","diff":2,"year":1978,"desc":"","kw":"fault tolerance, partial failure","before":["hld","repl"],"after":["cap","acid","clock","fd","tpc","snow"],"bridge":["conc"],"sec":"Distributed Systems"},{"id":"cap","label":"CAP & PACELC Theorems","domain":"HLD","cat":"theory","diff":3,"year":2000,"desc":"","kw":"eventual consistency","before":["dist","repl"],"after":["consis","quorum","cons"],"bridge":[],"sec":"Distributed Systems"},{"id":"consis","label":"Consistency Models","domain":"HLD","cat":"theory","diff":3,"year":1990,"desc":"","kw":"strong, eventual, causal","before":["cap"],"after":["crdt"],"bridge":[],"sec":"Distributed Systems"},{"id":"acid","label":"ACID vs BASE","domain":"HLD","cat":"theory","diff":2,"year":1983,"desc":"","kw":"","before":["sqldb","dist"],"after":["tpc"],"bridge":["tx"],"sec":"Distributed Systems"},{"id":"clock","label":"Clocks (Lamport & Vector)","domain":"HLD","cat":"theory","diff":3,"year":1978,"desc":"","kw":"logical time","before":["dist"],"after":["order","crdt"],"bridge":[],"sec":"Distributed Systems"},{"id":"order","label":"Ordering & Causality","domain":"HLD","cat":"theory","diff":3,"year":1978,"desc":"","kw":"","before":["clock"],"after":[],"bridge":[],"sec":"Distributed Systems"},{"id":"fd","label":"Failure Detection & Heartbeats","domain":"HLD","cat":"algorithm","diff":2,"year":1996,"desc":"","kw":"phi accrual","before":["dist"],"after":["gossip","leader"],"bridge":[],"sec":"Distributed Systems"},{"id":"gossip","label":"Gossip Protocols","domain":"HLD","cat":"algorithm","diff":3,"year":1987,"desc":"","kw":"epidemic","before":["fd"],"after":["merkle","dkv"],"bridge":[],"sec":"Distributed Systems"},{"id":"quorum","label":"Quorum Reads/Writes","domain":"HLD","cat":"algorithm","diff":3,"year":1979,"desc":"","kw":"R+W>N","before":["repl","cap"],"after":["leader","dkv"],"bridge":[],"sec":"Distributed Systems"},{"id":"leader","label":"Leader Election","domain":"HLD","cat":"algorithm","diff":3,"year":1982,"desc":"","kw":"","before":["quorum","fd"],"after":["cons","split"],"bridge":[],"sec":"Distributed Systems"},{"id":"cons","label":"Consensus (Raft / Paxos)","domain":"HLD","cat":"algorithm","diff":3,"year":1989,"desc":"","kw":"quorum","before":["cap","leader"],"after":["saga","dlock"],"bridge":["lock"],"sec":"Distributed Systems"},{"id":"tpc","label":"Two-Phase & Three-Phase Commit","domain":"HLD","cat":"algorithm","diff":3,"year":1978,"desc":"","kw":"","before":["dist","acid"],"after":["saga"],"bridge":[],"sec":"Distributed Systems"},{"id":"saga","label":"Distributed Transactions (Saga)","domain":"HLD","cat":"pattern","diff":3,"year":1987,"desc":"","kw":"choreography vs orchestration","before":["mq","tpc","cons"],"after":["pay"],"bridge":["pat","err"],"sec":"Distributed Systems"},{"id":"idemp","label":"Idempotency & Deduplication","domain":"HLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"","before":["deliv"],"after":["pay"],"bridge":["idk"],"sec":"Distributed Systems"},{"id":"split","label":"Split Brain & Fencing Tokens","domain":"HLD","cat":"theory","diff":3,"year":2000,"desc":"","kw":"","before":["leader"],"after":["dlock"],"bridge":[],"sec":"Distributed Systems"},{"id":"dlock","label":"Distributed Locks","domain":"HLD","cat":"algorithm","diff":3,"year":2005,"desc":"","kw":"Redlock","before":["cons","split"],"after":["tix"],"bridge":["lock"],"sec":"Distributed Systems"},{"id":"snow","label":"Unique ID Generation","domain":"HLD","cat":"algorithm","diff":2,"year":2010,"desc":"","kw":"Snowflake, UUID","before":["dist"],"after":["urls"],"bridge":[],"sec":"Distributed Systems"},{"id":"merkle","label":"Merkle Trees & Anti-entropy","domain":"HLD","cat":"algorithm","diff":3,"year":1979,"desc":"","kw":"","before":["gossip","repl"],"after":["drive"],"bridge":[],"sec":"Distributed Systems"},{"id":"crdt","label":"CRDTs","domain":"HLD","cat":"algorithm","diff":3,"year":2011,"desc":"","kw":"","before":["consis","clock"],"after":[],"bridge":[],"sec":"Distributed Systems"},{"id":"cqrs","label":"CQRS","domain":"HLD","cat":"pattern","diff":3,"year":2010,"desc":"","kw":"","before":["mono","pubsub"],"after":["es"],"bridge":[],"sec":"Distributed Systems"},{"id":"es","label":"Event Sourcing","domain":"HLD","cat":"pattern","diff":3,"year":2005,"desc":"","kw":"","before":["cqrs"],"after":[],"bridge":[],"sec":"Distributed Systems"},{"id":"bloom","label":"Bloom Filter","domain":"HLD","cat":"algorithm","diff":2,"year":1970,"desc":"","kw":"","before":["hasht"],"after":["stamp","hll","cms","crawl"],"bridge":[],"sec":"Probabilistic & Geo"},{"id":"hll","label":"HyperLogLog","domain":"HLD","cat":"algorithm","diff":3,"year":2007,"desc":"","kw":"cardinality","before":["bloom","hasht"],"after":[],"bridge":[],"sec":"Probabilistic & Geo"},{"id":"cms","label":"Count-Min Sketch","domain":"HLD","cat":"algorithm","diff":3,"year":2005,"desc":"","kw":"","before":["bloom"],"after":[],"bridge":[],"sec":"Probabilistic & Geo"},{"id":"geohash","label":"Geohash","domain":"HLD","cat":"algorithm","diff":2,"year":2008,"desc":"","kw":"proximity search","before":["hasht"],"after":["quad","uber"],"bridge":[],"sec":"Probabilistic & Geo"},{"id":"quad","label":"Quadtree & S2","domain":"HLD","cat":"algorithm","diff":3,"year":1974,"desc":"","kw":"","before":["tree","geohash"],"after":[],"bridge":[],"sec":"Probabilistic & Geo"},{"id":"skip","label":"Skip List","domain":"HLD","cat":"algorithm","diff":3,"year":1990,"desc":"","kw":"","before":["arr"],"after":[],"bridge":["lsm"],"sec":"Probabilistic & Geo"},{"id":"redund","label":"Redundancy & Failover","domain":"HLD","cat":"theory","diff":1,"year":1990,"desc":"","kw":"","before":["avail"],"after":["cb","tmo","mreg"],"bridge":[],"sec":"Reliability"},{"id":"cb","label":"Circuit Breaker & Bulkhead","domain":"HLD","cat":"pattern","diff":2,"year":2007,"desc":"","kw":"","before":["redund"],"after":["degr","chaos"],"bridge":["err"],"sec":"Reliability"},{"id":"tmo","label":"Timeouts, Retries & Jitter","domain":"HLD","cat":"algorithm","diff":2,"year":2005,"desc":"","kw":"","before":["redund"],"after":[],"bridge":["retry"],"sec":"Reliability"},{"id":"degr","label":"Graceful Degradation","domain":"HLD","cat":"pattern","diff":2,"year":2008,"desc":"","kw":"","before":["cb"],"after":["shed"],"bridge":[],"sec":"Reliability"},{"id":"shed","label":"Load Shedding","domain":"HLD","cat":"algorithm","diff":3,"year":2010,"desc":"","kw":"","before":["degr","ratelim"],"after":[],"bridge":[],"sec":"Reliability"},{"id":"mreg","label":"Multi-Region (Active-Active / Passive)","domain":"HLD","cat":"component","diff":3,"year":2010,"desc":"","kw":"","before":["repl","redund"],"after":["dr"],"bridge":[],"sec":"Reliability"},{"id":"dr","label":"Disaster Recovery (RPO / RTO)","domain":"HLD","cat":"theory","diff":2,"year":2000,"desc":"","kw":"","before":["mreg"],"after":["chaos"],"bridge":[],"sec":"Reliability"},{"id":"chaos","label":"Chaos Engineering","domain":"HLD","cat":"pattern","diff":3,"year":2011,"desc":"","kw":"","before":["dr","cb"],"after":[],"bridge":[],"sec":"Reliability"},{"id":"obs","label":"Observability Basics","domain":"HLD","cat":"theory","diff":1,"year":2005,"desc":"","kw":"","before":["hld"],"after":["logs","met"],"bridge":[],"sec":"Observability"},{"id":"logs","label":"Logging & Log Aggregation","domain":"HLD","cat":"component","diff":1,"year":1995,"desc":"","kw":"ELK","before":["obs"],"after":[],"bridge":["log"],"sec":"Observability"},{"id":"met","label":"Metrics & Monitoring","domain":"HLD","cat":"component","diff":1,"year":2005,"desc":"","kw":"Prometheus","before":["obs"],"after":["trace","alert"],"bridge":[],"sec":"Observability"},{"id":"trace","label":"Distributed Tracing","domain":"HLD","cat":"component","diff":2,"year":2010,"desc":"","kw":"OpenTelemetry","before":["met","mono"],"after":[],"bridge":[],"sec":"Observability"},{"id":"alert","label":"Alerting & On-call","domain":"HLD","cat":"pattern","diff":2,"year":2008,"desc":"","kw":"","before":["met","sla"],"after":[],"bridge":[],"sec":"Observability"},{"id":"sec","label":"Security Basics","domain":"HLD","cat":"theory","diff":1,"year":1985,"desc":"","kw":"","before":["hld"],"after":["authn","enc","ddos"],"bridge":[],"sec":"Security"},{"id":"authn","label":"Authentication","domain":"HLD","cat":"theory","diff":1,"year":1990,"desc":"","kw":"","before":["sec"],"after":["authz","oauth","jwt"],"bridge":[],"sec":"Security"},{"id":"authz","label":"Authorization (RBAC / ABAC)","domain":"HLD","cat":"theory","diff":1,"year":1992,"desc":"","kw":"","before":["authn"],"after":["oauth"],"bridge":[],"sec":"Security"},{"id":"oauth","label":"OAuth2 & OIDC","domain":"HLD","cat":"pattern","diff":2,"year":2012,"desc":"","kw":"","before":["authn","authz"],"after":["apisec"],"bridge":["apigw"],"sec":"Security"},{"id":"jwt","label":"JWT & Sessions","domain":"HLD","cat":"pattern","diff":1,"year":2010,"desc":"","kw":"","before":["authn"],"after":[],"bridge":[],"sec":"Security"},{"id":"enc","label":"Encryption (at Rest / in Transit)","domain":"HLD","cat":"algorithm","diff":2,"year":1995,"desc":"","kw":"","before":["sec","tls"],"after":["secr"],"bridge":[],"sec":"Security"},{"id":"ddos","label":"DDoS, WAF & Bot Defense","domain":"HLD","cat":"component","diff":2,"year":2000,"desc":"","kw":"","before":["sec","ratelim"],"after":[],"bridge":[],"sec":"Security"},{"id":"secr","label":"Secrets & Key Management","domain":"HLD","cat":"component","diff":2,"year":2012,"desc":"","kw":"KMS, Vault","before":["enc"],"after":[],"bridge":[],"sec":"Security"},{"id":"apisec","label":"API Security (OWASP)","domain":"HLD","cat":"pattern","diff":2,"year":2003,"desc":"","kw":"","before":["oauth"],"after":[],"bridge":["api"],"sec":"Security"},{"id":"cicd","label":"CI/CD Pipelines","domain":"HLD","cat":"pattern","diff":1,"year":2008,"desc":"","kw":"","before":["cont"],"after":["deploy","iac"],"bridge":[],"sec":"Delivery & Ops"},{"id":"deploy","label":"Blue-Green & Canary","domain":"HLD","cat":"pattern","diff":2,"year":2010,"desc":"","kw":"","before":["cicd","lb"],"after":["ff"],"bridge":[],"sec":"Delivery & Ops"},{"id":"iac","label":"Infrastructure as Code","domain":"HLD","cat":"pattern","diff":2,"year":2011,"desc":"","kw":"Terraform","before":["cicd"],"after":[],"bridge":[],"sec":"Delivery & Ops"},{"id":"ff","label":"Feature Flags","domain":"HLD","cat":"pattern","diff":2,"year":2012,"desc":"","kw":"","before":["deploy"],"after":[],"bridge":[],"sec":"Delivery & Ops"},{"id":"case","label":"Case Study Method","domain":"HLD","cat":"theory","diff":1,"year":2015,"desc":"","kw":"","before":["frame"],"after":["urls","tw","chat","yt","uber","drive","tah","crawl","notif","pay","tix","dkv","dcache","llm","rlsvc"],"bridge":[],"sec":"HLD Case Studies"},{"id":"urls","label":"URL Shortener","domain":"HLD","cat":"pattern","diff":1,"year":2010,"desc":"","kw":"","before":["case","kv","snow"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"tw","label":"Twitter / News Feed","domain":"HLD","cat":"pattern","diff":2,"year":2010,"desc":"","kw":"","before":["case","cache","pubsub"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"chat","label":"WhatsApp / Chat System","domain":"HLD","cat":"pattern","diff":2,"year":2012,"desc":"","kw":"","before":["case","ws","kafka"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"yt","label":"YouTube / Netflix","domain":"HLD","cat":"pattern","diff":2,"year":2012,"desc":"","kw":"","before":["case","cdn","obj"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"uber","label":"Uber / Ride Hailing","domain":"HLD","cat":"pattern","diff":3,"year":2014,"desc":"","kw":"","before":["case","geohash","ws"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"drive","label":"Dropbox / Google Drive","domain":"HLD","cat":"pattern","diff":3,"year":2012,"desc":"","kw":"","before":["case","obj","merkle"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"tah","label":"Typeahead / Autocomplete","domain":"HLD","cat":"pattern","diff":2,"year":2012,"desc":"","kw":"","before":["case","trie","search"],"after":[],"bridge":["trie"],"sec":"HLD Case Studies"},{"id":"crawl","label":"Web Crawler","domain":"HLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"","before":["case","bloom"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"notif","label":"Notification System","domain":"HLD","cat":"pattern","diff":2,"year":2014,"desc":"","kw":"","before":["case","mq"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"pay","label":"Payment System","domain":"HLD","cat":"pattern","diff":3,"year":2015,"desc":"","kw":"","before":["case","saga","idemp"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"tix","label":"Ticket Booking (Ticketmaster)","domain":"HLD","cat":"pattern","diff":3,"year":2015,"desc":"","kw":"","before":["case","dlock"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"dkv","label":"Distributed KV Store (Dynamo)","domain":"HLD","cat":"pattern","diff":3,"year":2007,"desc":"","kw":"","before":["case","chash","quorum","gossip"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"dcache","label":"Distributed Cache","domain":"HLD","cat":"pattern","diff":2,"year":2012,"desc":"","kw":"","before":["case","chash","evict"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"llm","label":"LLM Serving & RAG System","domain":"HLD","cat":"pattern","diff":3,"year":2023,"desc":"","kw":"","before":["case","vecdb","batch"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"rlsvc","label":"Distributed Rate Limiter","domain":"HLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["case","ratelim","cache"],"after":[],"bridge":[],"sec":"HLD Case Studies"},{"id":"lld","label":"Low-Level Design (LLD)","domain":"LLD","cat":"theory","diff":0,"year":1967,"desc":"","kw":"OOD, class design","before":[],"after":["cls","usecase","clean","schema","dsalgo","api","test"],"bridge":["hld"],"sec":"OOP Foundations"},{"id":"cls","label":"Class & Object","domain":"LLD","cat":"theory","diff":0,"year":1967,"desc":"","kw":"instance","before":["lld"],"after":["ctor","mem","acc","iface","abs","enum","oop"],"bridge":[],"sec":"OOP Foundations"},{"id":"ctor","label":"Constructors & Object Lifecycle","domain":"LLD","cat":"theory","diff":0,"year":1967,"desc":"","kw":"","before":["cls"],"after":[],"bridge":[],"sec":"OOP Foundations"},{"id":"mem","label":"Fields, Methods, Static, this","domain":"LLD","cat":"theory","diff":0,"year":1967,"desc":"","kw":"","before":["cls"],"after":["ref"],"bridge":[],"sec":"OOP Foundations"},{"id":"acc","label":"Access Modifiers & Getters/Setters","domain":"LLD","cat":"theory","diff":0,"year":1970,"desc":"","kw":"","before":["cls"],"after":["imm","oop","encap"],"bridge":[],"sec":"OOP Foundations"},{"id":"iface","label":"Interface","domain":"LLD","cat":"theory","diff":0,"year":1985,"desc":"","kw":"","before":["cls"],"after":["abs","gen","oop","poly","isp","dip"],"bridge":[],"sec":"OOP Foundations"},{"id":"abs","label":"Abstract Class","domain":"LLD","cat":"theory","diff":0,"year":1985,"desc":"","kw":"","before":["cls","iface"],"after":["abstr","inh"],"bridge":[],"sec":"OOP Foundations"},{"id":"enum","label":"Enums & Constants","domain":"LLD","cat":"theory","diff":0,"year":1990,"desc":"","kw":"","before":["cls"],"after":[],"bridge":[],"sec":"OOP Foundations"},{"id":"gen","label":"Generics","domain":"LLD","cat":"theory","diff":1,"year":1998,"desc":"","kw":"templates","before":["iface"],"after":[],"bridge":[],"sec":"OOP Foundations"},{"id":"imm","label":"Immutability","domain":"LLD","cat":"theory","diff":1,"year":1995,"desc":"","kw":"","before":["acc"],"after":["ent"],"bridge":[],"sec":"OOP Foundations"},{"id":"ref","label":"Value vs Reference","domain":"LLD","cat":"theory","diff":0,"year":1970,"desc":"","kw":"","before":["mem"],"after":["memm"],"bridge":[],"sec":"OOP Foundations"},{"id":"memm","label":"Memory Model (Stack, Heap, GC)","domain":"LLD","cat":"theory","diff":1,"year":1960,"desc":"","kw":"","before":["ref"],"after":[],"bridge":[],"sec":"OOP Foundations"},{"id":"oop","label":"OOP Pillars","domain":"LLD","cat":"theory","diff":0,"year":1967,"desc":"","kw":"encapsulation, polymorphism","before":["cls","acc","iface"],"after":["encap","abstr","inh","rel","solid"],"bridge":["comp"],"sec":"OOP Foundations"},{"id":"encap","label":"Encapsulation","domain":"LLD","cat":"theory","diff":0,"year":1970,"desc":"","kw":"","before":["oop","acc"],"after":["tda"],"bridge":[],"sec":"OOP Foundations"},{"id":"abstr","label":"Abstraction","domain":"LLD","cat":"theory","diff":0,"year":1970,"desc":"","kw":"","before":["oop","abs"],"after":[],"bridge":[],"sec":"OOP Foundations"},{"id":"inh","label":"Inheritance","domain":"LLD","cat":"theory","diff":0,"year":1967,"desc":"","kw":"is-a","before":["oop","abs"],"after":["poly","compos"],"bridge":[],"sec":"OOP Foundations"},{"id":"poly","label":"Polymorphism (Overload / Override)","domain":"LLD","cat":"theory","diff":1,"year":1967,"desc":"","kw":"dynamic dispatch","before":["inh","iface"],"after":["compos","lsp","chess"],"bridge":[],"sec":"OOP Foundations"},{"id":"compos","label":"Composition over Inheritance","domain":"LLD","cat":"theory","diff":1,"year":1994,"desc":"","kw":"has-a","before":["inh","poly"],"after":[],"bridge":[],"sec":"OOP Foundations"},{"id":"usecase","label":"Use Cases & Requirement Clarification","domain":"LLD","cat":"theory","diff":1,"year":1992,"desc":"","kw":"","before":["lld"],"after":["dm"],"bridge":[],"sec":"Modeling & UML"},{"id":"rel","label":"Class Relationships","domain":"LLD","cat":"theory","diff":1,"year":1997,"desc":"","kw":"association, aggregation, composition, dependency","before":["oop"],"after":["coup","dm","uml"],"bridge":[],"sec":"Modeling & UML"},{"id":"coup","label":"Coupling & Cohesion","domain":"LLD","cat":"theory","diff":1,"year":1974,"desc":"","kw":"","before":["rel"],"after":["solid","dry","kiss","dem","soc"],"bridge":[],"sec":"Modeling & UML"},{"id":"dm","label":"Domain Modeling (Nouns to Classes)","domain":"LLD","cat":"pattern","diff":1,"year":1990,"desc":"","kw":"","before":["usecase","rel"],"after":["ddd","prac"],"bridge":[],"sec":"Modeling & UML"},{"id":"uml","label":"UML Overview","domain":"LLD","cat":"pattern","diff":1,"year":1997,"desc":"","kw":"","before":["rel"],"after":["ucd","sqd","act","pat","prac"],"bridge":[],"sec":"Modeling & UML"},{"id":"ucd","label":"Class Diagram","domain":"LLD","cat":"pattern","diff":1,"year":1997,"desc":"","kw":"cardinality","before":["uml"],"after":[],"bridge":[],"sec":"Modeling & UML"},{"id":"sqd","label":"Sequence Diagram","domain":"LLD","cat":"pattern","diff":1,"year":1997,"desc":"","kw":"","before":["uml"],"after":[],"bridge":[],"sec":"Modeling & UML"},{"id":"act","label":"Activity & State Diagram","domain":"LLD","cat":"pattern","diff":1,"year":1997,"desc":"","kw":"","before":["uml"],"after":[],"bridge":[],"sec":"Modeling & UML"},{"id":"solid","label":"SOLID Principles","domain":"LLD","cat":"theory","diff":1,"year":2000,"desc":"","kw":"","before":["oop","coup"],"after":["srp","ocp","lsp","isp","dip","pat"],"bridge":["mono"],"sec":"Design Principles"},{"id":"srp","label":"Single Responsibility (SRP)","domain":"LLD","cat":"theory","diff":1,"year":2000,"desc":"","kw":"","before":["solid"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"ocp","label":"Open/Closed (OCP)","domain":"LLD","cat":"theory","diff":1,"year":1988,"desc":"","kw":"","before":["solid"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"lsp","label":"Liskov Substitution (LSP)","domain":"LLD","cat":"theory","diff":2,"year":1987,"desc":"","kw":"","before":["solid","poly"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"isp","label":"Interface Segregation (ISP)","domain":"LLD","cat":"theory","diff":1,"year":2000,"desc":"","kw":"","before":["solid","iface"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"dip","label":"Dependency Inversion (DIP)","domain":"LLD","cat":"theory","diff":2,"year":1996,"desc":"","kw":"","before":["solid","iface"],"after":["hex","di","testab"],"bridge":["di"],"sec":"Design Principles"},{"id":"dry","label":"DRY","domain":"LLD","cat":"theory","diff":0,"year":1999,"desc":"","kw":"","before":["coup"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"kiss","label":"KISS","domain":"LLD","cat":"theory","diff":0,"year":1960,"desc":"","kw":"","before":["coup"],"after":["yagni"],"bridge":[],"sec":"Design Principles"},{"id":"yagni","label":"YAGNI","domain":"LLD","cat":"theory","diff":0,"year":1999,"desc":"","kw":"","before":["kiss"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"dem","label":"Law of Demeter","domain":"LLD","cat":"theory","diff":1,"year":1987,"desc":"","kw":"","before":["coup"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"soc","label":"Separation of Concerns","domain":"LLD","cat":"theory","diff":1,"year":1974,"desc":"","kw":"","before":["coup"],"after":["fail","layer"],"bridge":[],"sec":"Design Principles"},{"id":"tda","label":"Tell, Don't Ask","domain":"LLD","cat":"theory","diff":1,"year":2000,"desc":"","kw":"","before":["encap"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"fail","label":"Fail Fast & Defensive Programming","domain":"LLD","cat":"theory","diff":1,"year":2000,"desc":"","kw":"","before":["soc"],"after":[],"bridge":[],"sec":"Design Principles"},{"id":"clean","label":"Clean Code Basics","domain":"LLD","cat":"theory","diff":0,"year":2008,"desc":"","kw":"","before":["lld"],"after":["name","fn","smell"],"bridge":[],"sec":"Clean Code"},{"id":"name","label":"Naming & Readability","domain":"LLD","cat":"theory","diff":0,"year":2008,"desc":"","kw":"","before":["clean"],"after":[],"bridge":[],"sec":"Clean Code"},{"id":"fn","label":"Small Functions","domain":"LLD","cat":"theory","diff":0,"year":2008,"desc":"","kw":"","before":["clean"],"after":[],"bridge":[],"sec":"Clean Code"},{"id":"smell","label":"Code Smells","domain":"LLD","cat":"theory","diff":1,"year":1999,"desc":"","kw":"","before":["clean"],"after":["refac"],"bridge":[],"sec":"Clean Code"},{"id":"refac","label":"Refactoring","domain":"LLD","cat":"theory","diff":1,"year":1999,"desc":"","kw":"","before":["smell"],"after":["debt"],"bridge":[],"sec":"Clean Code"},{"id":"debt","label":"Technical Debt","domain":"LLD","cat":"theory","diff":1,"year":1992,"desc":"","kw":"","before":["refac"],"after":[],"bridge":[],"sec":"Clean Code"},{"id":"pat","label":"GoF Design Patterns","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"Gang of Four","before":["solid","uml"],"after":["pcreate","pstruct","pbehav","nullo","pool","spec","prac"],"bridge":["mq","saga"],"sec":"GoF Design Patterns"},{"id":"pcreate","label":"Creational Patterns","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pat"],"after":["singleton","factory","builder","proto"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"pstruct","label":"Structural Patterns","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pat"],"after":["adapter","bridge","composite","deco","facade","fly","prox"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"pbehav","label":"Behavioral Patterns","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pat"],"after":["chain","cmd","interp","iter","medi","memento","obsv","state","strat","tmpl","visit"],"bridge":["mq","pubsub"],"sec":"GoF Design Patterns"},{"id":"singleton","label":"Singleton","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"thread-safe","before":["pcreate"],"after":["logr"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"factory","label":"Factory Method","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pcreate"],"after":["absf"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"absf","label":"Abstract Factory","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["factory"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"builder","label":"Builder","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pcreate"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"proto","label":"Prototype","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pcreate"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"adapter","label":"Adapter","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"bridge","label":"Bridge","domain":"LLD","cat":"pattern","diff":3,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"composite","label":"Composite","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":["fs"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"deco","label":"Decorator","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"facade","label":"Facade","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"fly","label":"Flyweight","domain":"LLD","cat":"pattern","diff":3,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"prox","label":"Proxy","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pstruct"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"chain","label":"Chain of Responsibility","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":["logr"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"cmd","label":"Command","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":["atm","ed"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"interp","label":"Interpreter","domain":"LLD","cat":"pattern","diff":3,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"iter","label":"Iterator","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"medi","label":"Mediator","domain":"LLD","cat":"pattern","diff":3,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"memento","label":"Memento","domain":"LLD","cat":"pattern","diff":3,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":["ed"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"obsv","label":"Observer","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":["notl","cab"],"bridge":["pubsub"],"sec":"GoF Design Patterns"},{"id":"state","label":"State","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":["tic","vend","atm","elev"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"strat","label":"Strategy","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":["park","elev","notl","cab"],"bridge":[],"sec":"GoF Design Patterns"},{"id":"tmpl","label":"Template Method","domain":"LLD","cat":"pattern","diff":2,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"visit","label":"Visitor","domain":"LLD","cat":"pattern","diff":3,"year":1994,"desc":"","kw":"","before":["pbehav"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"nullo","label":"Null Object","domain":"LLD","cat":"pattern","diff":2,"year":1997,"desc":"","kw":"","before":["pat"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"pool","label":"Object Pool","domain":"LLD","cat":"pattern","diff":2,"year":1998,"desc":"","kw":"","before":["pat"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"spec","label":"Specification Pattern","domain":"LLD","cat":"pattern","diff":3,"year":2000,"desc":"","kw":"","before":["pat"],"after":[],"bridge":[],"sec":"GoF Design Patterns"},{"id":"layer","label":"Layered Architecture","domain":"LLD","cat":"pattern","diff":1,"year":1990,"desc":"","kw":"","before":["soc"],"after":["mvc","hex","svc"],"bridge":[],"sec":"Application Architecture"},{"id":"mvc","label":"MVC / MVP / MVVM","domain":"LLD","cat":"pattern","diff":1,"year":1979,"desc":"","kw":"","before":["layer"],"after":[],"bridge":[],"sec":"Application Architecture"},{"id":"hex","label":"Hexagonal (Ports & Adapters)","domain":"LLD","cat":"pattern","diff":3,"year":2005,"desc":"","kw":"","before":["layer","dip"],"after":["carch"],"bridge":[],"sec":"Application Architecture"},{"id":"carch","label":"Clean Architecture","domain":"LLD","cat":"pattern","diff":3,"year":2012,"desc":"","kw":"","before":["hex"],"after":[],"bridge":[],"sec":"Application Architecture"},{"id":"di","label":"Dependency Injection & IoC","domain":"LLD","cat":"pattern","diff":2,"year":2004,"desc":"","kw":"Spring","before":["dip"],"after":[],"bridge":["dip"],"sec":"Application Architecture"},{"id":"svc","label":"Service Layer","domain":"LLD","cat":"pattern","diff":2,"year":2002,"desc":"","kw":"","before":["layer"],"after":["repo","ddd"],"bridge":[],"sec":"Application Architecture"},{"id":"repo","label":"Repository Pattern","domain":"LLD","cat":"pattern","diff":2,"year":2003,"desc":"","kw":"DAO","before":["svc"],"after":["uow"],"bridge":[],"sec":"Application Architecture"},{"id":"uow","label":"Unit of Work","domain":"LLD","cat":"pattern","diff":3,"year":2003,"desc":"","kw":"","before":["repo","tx"],"after":[],"bridge":[],"sec":"Application Architecture"},{"id":"ddd","label":"Domain-Driven Design Basics","domain":"LLD","cat":"theory","diff":3,"year":2003,"desc":"","kw":"","before":["dm","svc"],"after":["ent"],"bridge":[],"sec":"Application Architecture"},{"id":"ent","label":"Entity vs Value Object","domain":"LLD","cat":"theory","diff":2,"year":2003,"desc":"","kw":"","before":["ddd","imm"],"after":["aggr"],"bridge":[],"sec":"Application Architecture"},{"id":"aggr","label":"Aggregates & Bounded Context","domain":"LLD","cat":"theory","diff":3,"year":2003,"desc":"","kw":"","before":["ent"],"after":[],"bridge":["mono"],"sec":"Application Architecture"},{"id":"conc","label":"Concurrency & Multithreading","domain":"LLD","cat":"theory","diff":2,"year":1965,"desc":"","kw":"thread pool, race condition","before":["dsalgo"],"after":["pt"],"bridge":["ratelim","mq","dist"],"sec":"Concurrency"},{"id":"pt","label":"Process vs Thread","domain":"LLD","cat":"theory","diff":1,"year":1965,"desc":"","kw":"","before":["conc"],"after":["ctxs","tpool","race"],"bridge":[],"sec":"Concurrency"},{"id":"ctxs","label":"Context Switching","domain":"LLD","cat":"theory","diff":1,"year":1965,"desc":"","kw":"","before":["pt"],"after":[],"bridge":[],"sec":"Concurrency"},{"id":"tpool","label":"Thread Pools & Executors","domain":"LLD","cat":"component","diff":2,"year":1995,"desc":"","kw":"","before":["pt"],"after":["fut"],"bridge":[],"sec":"Concurrency"},{"id":"race","label":"Race Conditions & Deadlock","domain":"LLD","cat":"theory","diff":2,"year":1965,"desc":"","kw":"","before":["pt"],"after":["lock","atom","dine"],"bridge":[],"sec":"Concurrency"},{"id":"lock","label":"Locks, Mutex & Semaphores","domain":"LLD","cat":"algorithm","diff":3,"year":1965,"desc":"","kw":"optimistic locking","before":["race"],"after":["cond","tsc","rwl","dine","hotel","rlld"],"bridge":["cons","dlock","mvcc"],"sec":"Concurrency"},{"id":"cond","label":"Condition Variables & Monitors","domain":"LLD","cat":"algorithm","diff":3,"year":1974,"desc":"","kw":"","before":["lock"],"after":["pc"],"bridge":[],"sec":"Concurrency"},{"id":"atom","label":"Atomics & CAS","domain":"LLD","cat":"algorithm","diff":3,"year":1990,"desc":"","kw":"","before":["race"],"after":["vis","lf"],"bridge":[],"sec":"Concurrency"},{"id":"vis","label":"Memory Visibility (volatile)","domain":"LLD","cat":"theory","diff":3,"year":1995,"desc":"","kw":"happens-before","before":["atom"],"after":["lf"],"bridge":[],"sec":"Concurrency"},{"id":"tsc","label":"Thread-safe Collections","domain":"LLD","cat":"component","diff":2,"year":1998,"desc":"","kw":"","before":["lock"],"after":["pc"],"bridge":[],"sec":"Concurrency"},{"id":"pc","label":"Producer-Consumer","domain":"LLD","cat":"pattern","diff":2,"year":1965,"desc":"","kw":"","before":["cond","tsc"],"after":[],"bridge":[],"sec":"Concurrency"},{"id":"rwl","label":"Reader-Writer Problem","domain":"LLD","cat":"pattern","diff":3,"year":1971,"desc":"","kw":"","before":["lock"],"after":[],"bridge":[],"sec":"Concurrency"},{"id":"dine","label":"Dining Philosophers","domain":"LLD","cat":"pattern","diff":3,"year":1965,"desc":"","kw":"","before":["lock","race"],"after":[],"bridge":[],"sec":"Concurrency"},{"id":"fut","label":"Futures & Promises","domain":"LLD","cat":"pattern","diff":2,"year":1988,"desc":"","kw":"","before":["tpool"],"after":["asyn"],"bridge":[],"sec":"Concurrency"},{"id":"asyn","label":"Async/Await & Event Loop","domain":"LLD","cat":"pattern","diff":2,"year":2000,"desc":"","kw":"","before":["fut"],"after":["actor"],"bridge":[],"sec":"Concurrency"},{"id":"actor","label":"Actor Model","domain":"LLD","cat":"pattern","diff":3,"year":1973,"desc":"","kw":"","before":["asyn"],"after":[],"bridge":[],"sec":"Concurrency"},{"id":"lf","label":"Lock-free Data Structures","domain":"LLD","cat":"algorithm","diff":3,"year":1990,"desc":"","kw":"","before":["atom","vis"],"after":[],"bridge":[],"sec":"Concurrency"},{"id":"schema","label":"DB Schema & Normalization","domain":"LLD","cat":"theory","diff":1,"year":1971,"desc":"","kw":"ER diagram, foreign keys","before":["lld"],"after":["er","norm","idx","tx","orm","migr"],"bridge":["db","shard","sqldb"],"sec":"Data & Schema"},{"id":"er","label":"ER Modeling & Keys","domain":"LLD","cat":"pattern","diff":1,"year":1976,"desc":"","kw":"","before":["schema"],"after":[],"bridge":[],"sec":"Data & Schema"},{"id":"norm","label":"Normal Forms (1NF to BCNF)","domain":"LLD","cat":"theory","diff":1,"year":1971,"desc":"","kw":"","before":["schema"],"after":["denorm"],"bridge":[],"sec":"Data & Schema"},{"id":"denorm","label":"Denormalization Trade-offs","domain":"LLD","cat":"theory","diff":2,"year":1990,"desc":"","kw":"","before":["norm"],"after":[],"bridge":[],"sec":"Data & Schema"},{"id":"idx","label":"B-Tree & Hash Indexing","domain":"LLD","cat":"algorithm","diff":2,"year":1972,"desc":"","kw":"clustered, composite index","before":["schema"],"after":["qopt"],"bridge":["repl","lsm","sqldb"],"sec":"Data & Schema"},{"id":"qopt","label":"Query Optimization (EXPLAIN)","domain":"LLD","cat":"algorithm","diff":2,"year":1979,"desc":"","kw":"","before":["idx"],"after":[],"bridge":[],"sec":"Data & Schema"},{"id":"tx","label":"Transactions & ACID","domain":"LLD","cat":"theory","diff":2,"year":1976,"desc":"","kw":"","before":["schema"],"after":["uow","iso"],"bridge":["acid"],"sec":"Data & Schema"},{"id":"iso","label":"Isolation Levels","domain":"LLD","cat":"theory","diff":3,"year":1992,"desc":"","kw":"","before":["tx"],"after":["mvcc"],"bridge":[],"sec":"Data & Schema"},{"id":"mvcc","label":"MVCC & DB Locking","domain":"LLD","cat":"algorithm","diff":3,"year":1981,"desc":"","kw":"","before":["iso"],"after":[],"bridge":["lock"],"sec":"Data & Schema"},{"id":"orm","label":"ORM & N+1 Problem","domain":"LLD","cat":"pattern","diff":2,"year":2001,"desc":"","kw":"","before":["schema"],"after":[],"bridge":[],"sec":"Data & Schema"},{"id":"migr","label":"Schema Migrations","domain":"LLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"","before":["schema"],"after":[],"bridge":[],"sec":"Data & Schema"},{"id":"dsalgo","label":"Core Data Structures","domain":"LLD","cat":"algorithm","diff":1,"year":1953,"desc":"","kw":"hash table, trie, graph","before":["lld"],"after":["conc","bigo","arr"],"bridge":["cache","evict","chash"],"sec":"Data Structures & Algorithms"},{"id":"bigo","label":"Complexity (Big-O)","domain":"LLD","cat":"theory","diff":0,"year":1965,"desc":"","kw":"","before":["dsalgo"],"after":["sortsr","rec"],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"arr","label":"Arrays & Linked Lists","domain":"LLD","cat":"algorithm","diff":0,"year":1953,"desc":"","kw":"","before":["dsalgo"],"after":["skip","stk","hasht","tree"],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"stk","label":"Stack & Queue","domain":"LLD","cat":"algorithm","diff":0,"year":1955,"desc":"","kw":"","before":["arr"],"after":["rec"],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"hasht","label":"Hash Table","domain":"LLD","cat":"algorithm","diff":1,"year":1953,"desc":"","kw":"","before":["arr"],"after":["bloom","hll","geohash","lru"],"bridge":["cache"],"sec":"Data Structures & Algorithms"},{"id":"tree","label":"Trees (BST, AVL, B-Tree)","domain":"LLD","cat":"algorithm","diff":1,"year":1960,"desc":"","kw":"","before":["arr"],"after":["quad","heap","trie","graph"],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"heap","label":"Heap / Priority Queue","domain":"LLD","cat":"algorithm","diff":1,"year":1964,"desc":"","kw":"","before":["tree"],"after":[],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"trie","label":"Trie","domain":"LLD","cat":"algorithm","diff":2,"year":1960,"desc":"","kw":"","before":["tree"],"after":["tah"],"bridge":["tah"],"sec":"Data Structures & Algorithms"},{"id":"graph","label":"Graphs (BFS, DFS, Dijkstra)","domain":"LLD","cat":"algorithm","diff":2,"year":1959,"desc":"","kw":"","before":["tree"],"after":["uf"],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"sortsr","label":"Sorting & Searching","domain":"LLD","cat":"algorithm","diff":1,"year":1945,"desc":"","kw":"","before":["bigo"],"after":[],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"rec","label":"Recursion & DP","domain":"LLD","cat":"algorithm","diff":2,"year":1953,"desc":"","kw":"","before":["bigo","stk"],"after":[],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"uf","label":"Union-Find","domain":"LLD","cat":"algorithm","diff":3,"year":1964,"desc":"","kw":"","before":["graph"],"after":[],"bridge":[],"sec":"Data Structures & Algorithms"},{"id":"api","label":"API Contracts (REST/gRPC)","domain":"LLD","cat":"pattern","diff":1,"year":2000,"desc":"","kw":"idempotency keys, Protobuf","before":["lld"],"after":["rest","dto","err"],"bridge":["net","apigw","rpc","apisec"],"sec":"API & Contracts"},{"id":"rest","label":"REST Design Rules","domain":"LLD","cat":"pattern","diff":1,"year":2000,"desc":"","kw":"status codes, resources","before":["api"],"after":["ver","page","idk","oas"],"bridge":[],"sec":"API & Contracts"},{"id":"dto","label":"DTOs & Validation","domain":"LLD","cat":"pattern","diff":1,"year":2002,"desc":"","kw":"serialization","before":["api"],"after":["serial","err"],"bridge":["mono"],"sec":"API & Contracts"},{"id":"serial","label":"Serialization (JSON / Protobuf)","domain":"LLD","cat":"pattern","diff":1,"year":2001,"desc":"","kw":"","before":["dto"],"after":[],"bridge":[],"sec":"API & Contracts"},{"id":"ver","label":"API Versioning","domain":"LLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"","before":["rest"],"after":[],"bridge":[],"sec":"API & Contracts"},{"id":"page","label":"Pagination & Filtering","domain":"LLD","cat":"pattern","diff":1,"year":2008,"desc":"","kw":"cursor","before":["rest"],"after":[],"bridge":[],"sec":"API & Contracts"},{"id":"idk","label":"Idempotency Keys","domain":"LLD","cat":"pattern","diff":2,"year":2010,"desc":"","kw":"","before":["rest"],"after":[],"bridge":["idemp"],"sec":"API & Contracts"},{"id":"oas","label":"OpenAPI / Swagger","domain":"LLD","cat":"pattern","diff":1,"year":2011,"desc":"","kw":"","before":["rest"],"after":[],"bridge":[],"sec":"API & Contracts"},{"id":"err","label":"Error Handling & Retries","domain":"LLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"circuit breaker, exponential backoff","before":["api","dto"],"after":["exc","retry","log"],"bridge":["apigw","saga","dlq","cb"],"sec":"API & Contracts"},{"id":"exc","label":"Exception Hierarchies","domain":"LLD","cat":"pattern","diff":1,"year":1995,"desc":"","kw":"","before":["err"],"after":[],"bridge":[],"sec":"API & Contracts"},{"id":"retry","label":"Retries & Backoff (Code)","domain":"LLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"","before":["err"],"after":[],"bridge":["tmo"],"sec":"API & Contracts"},{"id":"log","label":"Logging in Code","domain":"LLD","cat":"pattern","diff":1,"year":2000,"desc":"","kw":"","before":["err"],"after":[],"bridge":["logs"],"sec":"API & Contracts"},{"id":"test","label":"Testing Basics","domain":"LLD","cat":"theory","diff":1,"year":1995,"desc":"","kw":"","before":["lld"],"after":["unit"],"bridge":[],"sec":"Testing"},{"id":"unit","label":"Unit Testing","domain":"LLD","cat":"pattern","diff":1,"year":1998,"desc":"","kw":"","before":["test"],"after":["mock","tdd","integ"],"bridge":[],"sec":"Testing"},{"id":"mock","label":"Mocks, Stubs & Fakes","domain":"LLD","cat":"pattern","diff":2,"year":2000,"desc":"","kw":"","before":["unit"],"after":["testab"],"bridge":[],"sec":"Testing"},{"id":"tdd","label":"TDD","domain":"LLD","cat":"pattern","diff":2,"year":2002,"desc":"","kw":"","before":["unit"],"after":[],"bridge":[],"sec":"Testing"},{"id":"testab","label":"Design for Testability","domain":"LLD","cat":"theory","diff":2,"year":2002,"desc":"","kw":"","before":["mock","dip"],"after":[],"bridge":[],"sec":"Testing"},{"id":"integ","label":"Integration & Contract Tests","domain":"LLD","cat":"pattern","diff":2,"year":2005,"desc":"","kw":"","before":["unit"],"after":["pyr"],"bridge":[],"sec":"Testing"},{"id":"pyr","label":"Test Pyramid","domain":"LLD","cat":"theory","diff":1,"year":2009,"desc":"","kw":"","before":["integ"],"after":[],"bridge":[],"sec":"Testing"},{"id":"prac","label":"LLD Problem-Solving Method","domain":"LLD","cat":"theory","diff":1,"year":2015,"desc":"","kw":"","before":["dm","uml","pat"],"after":["park","tic","vend","atm","elev","lib","hotel","splw","lru","rlld","logr","notl","cab","chess","ed","fs"],"bridge":[],"sec":"LLD Practice Problems"},{"id":"park","label":"Parking Lot","domain":"LLD","cat":"pattern","diff":1,"year":2015,"desc":"","kw":"","before":["prac","strat"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"tic","label":"Tic-Tac-Toe / Snake & Ladder","domain":"LLD","cat":"pattern","diff":1,"year":2015,"desc":"","kw":"","before":["prac","state"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"vend","label":"Vending Machine","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","state"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"atm","label":"ATM","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","state","cmd"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"elev","label":"Elevator System","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","state","strat"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"lib","label":"Library Management","domain":"LLD","cat":"pattern","diff":1,"year":2015,"desc":"","kw":"","before":["prac"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"hotel","label":"Movie / Hotel Booking","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","lock"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"splw","label":"Splitwise","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"lru","label":"LRU Cache","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","hasht","evict"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"rlld","label":"Rate Limiter (LLD)","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","ratelim","lock"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"logr","label":"Logger Framework","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","singleton","chain"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"notl","label":"Notification Service (LLD)","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","obsv","strat"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"cab","label":"Cab Booking","domain":"LLD","cat":"pattern","diff":3,"year":2015,"desc":"","kw":"","before":["prac","strat","obsv"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"chess","label":"Chess","domain":"LLD","cat":"pattern","diff":3,"year":2015,"desc":"","kw":"","before":["prac","poly"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"ed","label":"Text Editor (Undo/Redo)","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","cmd","memento"],"after":[],"bridge":[],"sec":"LLD Practice Problems"},{"id":"fs","label":"In-memory File System","domain":"LLD","cat":"pattern","diff":2,"year":2015,"desc":"","kw":"","before":["prac","composite"],"after":[],"bridge":[],"sec":"LLD Practice Problems"}];
 
@@ -331,65 +416,80 @@ const NODE_DEPTH = { hld: 0, lld: 0 };
 let knownSet = new Set([...JSON.parse(localStorage.getItem("sd_known_v5") || "[]"), ...JSON.parse(localStorage.getItem("sd_known_v6") || "[]")].filter(i => NODE_MAP[i]));
 let selectedId = null;
 let hoverId = null;
-let viewMode = "floors";
+let viewMode = "buildings";
 let domainFilter = "all";
 let floorFilter = "all";
-let stackOrder = "layer";
+let stackOrder = "branch";
 let labelMode = "auto";
 let listOpen = true;
 let listGroupBy = "floor";
 let searchQuery = "";
+let touchDragMode = "rotate";
 
 // 3D Camera
-let rotX = -0.30, rotY = 0.45, zoom = 0.34, panX = 0, panY = 0;
+let rotX = -0.28, rotY = 0.42, zoom = 0.25, panX = 0, panY = 0;
 let isDragging = false, dragMode = "rotate", lastX = 0, lastY = 0;
 
 function getFloorNames() {
-  return FLOOR_CONFIGS[stackOrder] || FLOOR_CONFIGS.layer;
+  return FLOOR_CONFIGS[stackOrder] || FLOOR_CONFIGS.branch;
 }
 
-// Compute Floor index (0..7) for any node
+// Compute Floor index (0..10) for any node
 function getNodeFloor(node) {
-  if (stackOrder === "layer") {
-    return (node.sec in LAYER_FLOOR_MAP) ? LAYER_FLOOR_MAP[node.sec] : 0;
+  if (stackOrder === "branch") {
+    return getBranchFloorInfo(node).floor;
   }
   if (stackOrder === "diff") {
     const d = (node.id in NODE_DEPTH) ? NODE_DEPTH[node.id] : 3;
-    if (node.diff === 0) return 0;
-    if (node.diff === 1) return d <= 2 ? 1 : 2;
-    if (node.diff === 2) return d <= 3 ? 3 : (d <= 5 ? 4 : 5);
-    return d <= 4 ? 6 : 7;
+    if (node.diff === 0) return d === 0 ? 0 : 1;
+    if (node.diff === 1) return d <= 2 ? 2 : (d <= 3 ? 3 : 4);
+    if (node.diff === 2) return d <= 3 ? 5 : (d <= 5 ? 6 : 7);
+    return d <= 3 ? 8 : (d <= 5 ? 9 : 10);
   }
   const y = node.year;
-  if (y < 1974) return 0;
-  if (y < 1988) return 1;
-  if (y < 1995) return 2;
-  if (y < 1999) return 3;
-  if (y < 2004) return 4;
-  if (y < 2009) return 5;
-  if (y < 2013) return 6;
-  return 7;
+  if (y < 1968) return 0;
+  if (y < 1976) return 1;
+  if (y < 1985) return 2;
+  if (y < 1991) return 3;
+  if (y < 1995) return 4;
+  if (y < 1999) return 5;
+  if (y < 2003) return 6;
+  if (y < 2007) return 7;
+  if (y < 2011) return 8;
+  if (y < 2014) return 9;
+  return 10;
+}
+
+function getNodeBranch(node) {
+  if (stackOrder === "branch") return getBranchFloorInfo(node).branch;
+  return node.sec;
 }
 
 function getYShift(isolatedFloor) {
   return isolatedFloor !== null ? -((FLOOR_COUNT - 1) / 2 - isolatedFloor) * FLOOR_GAP : 0;
 }
 
-// Compute 3D positions with generous spacing for easy scanning
-let SECTIONS = [], FLOOR_HW = 600, FLOOR_HD = 420;
-const FLOOR_GAP = 370;
+// Twin Buildings & Branches 3D layout
+let SECTIONS = [], BRANCH_HEADERS = [], BUILDING_CENTERS = { HLD: -980, LLD: 980 };
+let FLOOR_HW = 540, FLOOR_HD = 360;
+const FLOOR_GAP = 290;
+
 function fib(i, m) {
   const yy = 1 - 2 * (i + 0.5) / m, r = Math.sqrt(1 - yy * yy), th = i * 2.399963;
   return [Math.cos(th) * r, yy, Math.sin(th) * r];
 }
+
 function computePositions() {
   SECTIONS = [];
+  BRANCH_HEADERS = [];
+  const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
+
   if (viewMode === "tree") {
-    const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
     activeDoms.forEach(dom => {
       const list = NODES.filter(n => n.domain === dom);
       const dir = dom === "HLD" ? -1 : 1;
       const xB = activeDoms.length === 1 ? 0 : dir * 1500;
+      BUILDING_CENTERS[dom] = xB;
       const secs = [...new Set(list.map(n => n.sec))];
       const CR = 260 + 65 * secs.length;
       secs.forEach((s, si) => {
@@ -407,60 +507,84 @@ function computePositions() {
       const root = list.find(n => n.id === dom.toLowerCase());
       if (root) { root.x = xB; root.y = 0; root.z = 0; }
     });
-  } else {
-    const S = 225;
-    const SIDE_GAP = 95;
-    const floors = Array.from({ length: FLOOR_COUNT }, () => []);
-    NODES.forEach(n => {
-      if (domainFilter === "all" || n.domain === domainFilter) {
-        floors[getNodeFloor(n)].push(n);
-      }
-    });
-
-    const sortNodes = (arr) => arr.sort((a, b) => {
-      if (stackOrder === "year") return a.year - b.year || a.label.localeCompare(b.label);
-      return a.sec.localeCompare(b.sec) || a.diff - b.diff || a.label.localeCompare(b.label);
-    });
-
-    let hw = 0, hd = 0;
-    const plans = floors.map((list, fIdx) => {
-      const H = sortNodes(list.filter(n => n.domain === "HLD"));
-      const L = sortNodes(list.filter(n => n.domain === "LLD"));
-      const cH = H.length ? Math.max(1, Math.ceil(Math.sqrt(H.length * 1.35))) : 0;
-      const cL = L.length ? Math.max(1, Math.ceil(Math.sqrt(L.length * 1.35))) : 0;
-      const rH = cH ? Math.ceil(H.length / cH) : 0;
-      const rL = cL ? Math.ceil(L.length / cL) : 0;
-
-      if (H.length && L.length) {
-        hw = Math.max(hw, cH * S + SIDE_GAP, cL * S + SIDE_GAP);
-      } else if (H.length) {
-        hw = Math.max(hw, (cH * S) / 2);
-      } else if (L.length) {
-        hw = Math.max(hw, (cL * S) / 2);
-      }
-      hd = Math.max(hd, (Math.max(rH, rL) * S) / 2);
-      return { H, L, cH, cL, rH, rL, fIdx };
-    });
-
-    plans.forEach(p => {
-      const yPos = ((FLOOR_COUNT - 1) / 2 - p.fIdx) * FLOOR_GAP;
-      const put = (arr, cols, rows, xc) => arr.forEach((n, i) => {
-        n.x = xc + ((i % cols) - (cols - 1) / 2) * S;
-        n.y = yPos;
-        n.z = (Math.floor(i / cols) - (rows - 1) / 2) * S;
-      });
-      if (p.H.length && p.L.length) {
-        put(p.H, p.cH, p.rH, -(p.cH * S) / 2 - SIDE_GAP);
-        put(p.L, p.cL, p.rL, (p.cL * S) / 2 + SIDE_GAP);
-      } else if (p.H.length) {
-        put(p.H, p.cH, p.rH, 0);
-      } else if (p.L.length) {
-        put(p.L, p.cL, p.rL, 0);
-      }
-    });
-    FLOOR_HW = Math.max(380, hw + 110);
-    FLOOR_HD = Math.max(260, hd + 120);
+    return;
   }
+
+  // Twin Buildings Mode (HLD Left Building + LLD Right Building, split by Floors & Branches)
+  const BLDG_OFFSET = activeDoms.length === 1 ? 0 : 980;
+  BUILDING_CENTERS.HLD = activeDoms.length === 1 && domainFilter === "HLD" ? 0 : -BLDG_OFFSET;
+  BUILDING_CENTERS.LLD = activeDoms.length === 1 && domainFilter === "LLD" ? 0 : BLDG_OFFSET;
+
+  const SX = 205, SZ = 148;
+  let maxHW = 420, maxHD = 300;
+
+  activeDoms.forEach(dom => {
+    const cx = BUILDING_CENTERS[dom];
+    for (let fIdx = 0; fIdx < FLOOR_COUNT; fIdx++) {
+      const yPos = ((FLOOR_COUNT - 1) / 2 - fIdx) * FLOOR_GAP;
+      const floorNodes = NODES.filter(n => n.domain === dom && getNodeFloor(n) === fIdx)
+        .sort((a, b) => getNodeBranch(a).localeCompare(getNodeBranch(b)) || a.diff - b.diff || a.label.localeCompare(b.label));
+      if (!floorNodes.length) continue;
+
+      // Group onto up to 2–3 spatial branch wings inside this floor
+      const bMap = new Map();
+      floorNodes.forEach(n => {
+        const bName = getNodeBranch(n);
+        if (!bMap.has(bName)) bMap.set(bName, []);
+        bMap.get(bName).push(n);
+      });
+      let branches = [...bMap.entries()];
+      if (branches.length > 2) {
+        // Merge smaller branches neatly into 2 wings when in diff/year modes
+        const half = Math.ceil(floorNodes.length / 2);
+        const w1 = floorNodes.slice(0, half);
+        const w2 = floorNodes.slice(half);
+        branches = [[branches[0][0] + " +", w1], [branches[branches.length - 1][0], w2]];
+      }
+
+      if (branches.length === 1) {
+        const [bName, arr] = branches[0];
+        const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(arr.length * 1.4))));
+        const rows = Math.ceil(arr.length / cols);
+        arr.forEach((n, i) => {
+          n.x = cx + ((i % cols) - (cols - 1) / 2) * SX;
+          n.y = yPos;
+          n.z = (Math.floor(i / cols) - (rows - 1) / 2) * SZ;
+        });
+        maxHW = Math.max(maxHW, ((cols - 1) * SX) / 2 + 125);
+        maxHD = Math.max(maxHD, ((rows - 1) * SZ) / 2 + 115);
+        BRANCH_HEADERS.push({ dom, floor: fIdx, name: bName, x: cx, y: yPos - 14, z: -((rows - 1) * SZ) / 2 - 48 });
+      } else {
+        // Place Branch 1 in Front Wing (z < 0) and Branch 2 in Back Wing (z > 0)
+        const WING_GAP = 145;
+        let wingDepth = 0;
+        const wingData = branches.map(([bName, arr]) => {
+          const cols = Math.min(4, Math.max(1, Math.ceil(arr.length / 2)));
+          const rows = Math.ceil(arr.length / cols);
+          maxHW = Math.max(maxHW, ((cols - 1) * SX) / 2 + 125);
+          return { bName, arr, cols, rows };
+        });
+        const zCenters = [
+          -(WING_GAP / 2 + ((wingData[0].rows - 1) * SZ) / 2 + 30),
+          +(WING_GAP / 2 + ((wingData[1].rows - 1) * SZ) / 2 + 30)
+        ];
+        wingData.forEach((wd, wi) => {
+          const zc = zCenters[wi];
+          wd.arr.forEach((n, i) => {
+            n.x = cx + ((i % wd.cols) - (wd.cols - 1) / 2) * SX;
+            n.y = yPos;
+            n.z = zc + (Math.floor(i / wd.cols) - (wd.rows - 1) / 2) * SZ;
+            wingDepth = Math.max(wingDepth, Math.abs(n.z));
+          });
+          BRANCH_HEADERS.push({ dom, floor: fIdx, name: wd.bName, x: cx, y: yPos - 14, z: zc - ((wd.rows - 1) * SZ) / 2 - 42 });
+        });
+        maxHD = Math.max(maxHD, wingDepth + 100);
+      }
+    }
+  });
+
+  FLOOR_HW = maxHW;
+  FLOOR_HD = maxHD;
 }
 
 function populateFloorSelect() {
@@ -542,27 +666,32 @@ window.addEventListener("resize", () => {
 resize();
 
 function isNodeVisible(n, isolatedFloor, activeSet) {
-  if (domainFilter !== "all" && n.domain !== domainFilter) {
-    return { visible: false, floor: getNodeFloor(n), isCrossConnected: false };
+  if (domainFilter !== "all") {
+    // When isolated to one building, also show direct cross-building bridge targets when a node is selected
+    const isDirectBridgeTarget = selectedId && activeSet.has(n.id) && NODE_MAP[selectedId] && NODE_MAP[selectedId].domain !== n.domain;
+    if (n.domain !== domainFilter && !isDirectBridgeTarget) {
+      return { visible: false, floor: getNodeFloor(n), isCrossConnected: false };
+    }
   }
   const f = getNodeFloor(n);
   const isIsolatedPrimary = isolatedFloor === null || f === isolatedFloor;
-  const isCrossConnected = isolatedFloor !== null && selectedId && activeSet.has(n.id) && f !== isolatedFloor;
+  const isCrossConnected = (isolatedFloor !== null && selectedId && activeSet.has(n.id) && f !== isolatedFloor)
+    || (domainFilter !== "all" && n.domain !== domainFilter);
   return { visible: isIsolatedPrimary || isCrossConnected, floor: f, isCrossConnected };
 }
 
 function fitCamera(keepAngle) {
   if (!keepAngle) {
-    rotX = -0.30;
-    rotY = 0.45;
+    rotX = -0.26;
+    rotY = 0.36;
   }
   panX = 0;
   panY = 0;
 
   const w = stageW || 800, h = stageH || 600;
   const { activeSet } = getVisibilityState();
-  const isolatedFloor = (viewMode === "floors" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "floors" ? getYShift(isolatedFloor) : 0;
+  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
+  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
 
   const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
   const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
@@ -586,37 +715,42 @@ function fitCamera(keepAngle) {
     considerPoint(n.x, n.y + yShift, n.z);
   });
 
-  if (viewMode === "floors") {
-    for (let f = 0; f < FLOOR_COUNT; f++) {
-      if (isolatedFloor !== null && f !== isolatedFloor) continue;
-      const y = ((FLOOR_COUNT - 1) / 2 - f) * FLOOR_GAP + yShift + 18;
-      considerPoint(-FLOOR_HW, y, -FLOOR_HD);
-      considerPoint(FLOOR_HW, y, -FLOOR_HD);
-      considerPoint(FLOOR_HW, y, FLOOR_HD);
-      considerPoint(-FLOOR_HW, y, FLOOR_HD);
-    }
+  if (viewMode === "buildings") {
+    const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
+    activeDoms.forEach(dom => {
+      const cx = BUILDING_CENTERS[dom];
+      for (let f = 0; f < FLOOR_COUNT; f++) {
+        if (isolatedFloor !== null && f !== isolatedFloor) continue;
+        const y = ((FLOOR_COUNT - 1) / 2 - f) * FLOOR_GAP + yShift + 16;
+        considerPoint(cx - FLOOR_HW, y, -FLOOR_HD);
+        considerPoint(cx + FLOOR_HW, y, -FLOOR_HD);
+        considerPoint(cx + FLOOR_HW, y, FLOOR_HD);
+        considerPoint(cx - FLOOR_HW, y, FLOOR_HD);
+      }
+    });
   }
 
   if (count === 0) {
     zoom = 0.4;
     return;
   }
-  const zX = (w * 0.43) / maxAbsX;
+  const zX = (w * 0.44) / maxAbsX;
   const zY = (h * 0.40) / maxAbsY;
-  zoom = Math.min(1.4, Math.max(0.08, Math.min(zX, zY)));
+  zoom = Math.min(1.35, Math.max(0.08, Math.min(zX, zY)));
 }
 
-function drawFloorSlab(fIdx, w, h, mode, yShift) {
-  // mode: "normal" | "ghost"
-  const y = ((FLOOR_COUNT - 1) / 2 - fIdx) * FLOOR_GAP + yShift + 18;
+function drawBuildingFloorSlab(dom, fIdx, w, h, mode, yShift) {
+  const cx = BUILDING_CENTERS[dom];
+  const y = ((FLOOR_COUNT - 1) / 2 - fIdx) * FLOOR_GAP + yShift + 16;
   const hw = FLOOR_HW, hd = FLOOR_HD;
   const corners = [
-    project(-hw, y, -hd, w, h),
-    project(hw, y, -hd, w, h),
-    project(hw, y, hd, w, h),
-    project(-hw, y, hd, w, h)
+    project(cx - hw, y, -hd, w, h),
+    project(cx + hw, y, -hd, w, h),
+    project(cx + hw, y, hd, w, h),
+    project(cx - hw, y, hd, w, h)
   ];
 
+  const isHLD = dom === "HLD";
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(corners[0].sx, corners[0].sy);
@@ -624,28 +758,63 @@ function drawFloorSlab(fIdx, w, h, mode, yShift) {
   ctx.closePath();
 
   if (mode === "ghost") {
-    ctx.filter = "blur(2.5px)";
-    ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
-    ctx.fill();
-    ctx.filter = "none";
     ctx.setLineDash([6, 5]);
-    ctx.strokeStyle = "rgba(100, 116, 139, 0.42)";
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = isHLD ? "rgba(59, 130, 246, 0.08)" : "rgba(20, 184, 166, 0.08)";
+    ctx.fill();
+    ctx.strokeStyle = isHLD ? "rgba(59, 130, 246, 0.35)" : "rgba(20, 184, 166, 0.35)";
+    ctx.lineWidth = 1.3;
     ctx.stroke();
     ctx.setLineDash([]);
   } else {
-    ctx.fillStyle = "rgba(226, 232, 240, 0.34)";
+    ctx.fillStyle = isHLD ? "rgba(219, 234, 254, 0.40)" : "rgba(204, 251, 241, 0.40)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.58)";
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = isHLD ? "rgba(59, 130, 246, 0.55)" : "rgba(20, 184, 166, 0.55)";
+    ctx.lineWidth = 1.25;
     ctx.stroke();
   }
 
   const lblPos = corners[3];
-  const floorLabel = getFloorNames()[fIdx] || ("Floor " + fIdx);
-  ctx.font = mode === "ghost" ? "italic 600 11.5px sans-serif" : "700 11.5px sans-serif";
-  ctx.fillStyle = mode === "ghost" ? "rgba(71, 85, 105, 0.65)" : "#334155";
-  ctx.fillText(floorLabel + (mode === "ghost" ? " (Connected Floor)" : ""), lblPos.sx + 10, lblPos.sy - 8);
+  const shortFloor = `F${fIdx}`;
+  const fullName = getFloorNames()[fIdx] || shortFloor;
+  ctx.font = mode === "ghost" ? "italic 600 10.5px sans-serif" : "700 10.5px sans-serif";
+  ctx.fillStyle = isHLD ? "#1e40af" : "#0f766e";
+  if (mode === "ghost") ctx.globalAlpha = 0.72;
+  ctx.fillText(zoom > 0.32 ? `${dom} · ${fullName}` : `${dom} ${shortFloor}`, lblPos.sx + 8, lblPos.sy - 6);
+  ctx.restore();
+}
+
+function drawBuildingPillars(dom, w, h, yShift) {
+  const cx = BUILDING_CENTERS[dom];
+  const yBot = ((FLOOR_COUNT - 1) / 2 - 0) * FLOOR_GAP + yShift + 16;
+  const yTop = ((FLOOR_COUNT - 1) / 2 - (FLOOR_COUNT - 1)) * FLOOR_GAP + yShift + 16;
+  const pts = [
+    [-FLOOR_HW, -FLOOR_HD], [FLOOR_HW, -FLOOR_HD],
+    [FLOOR_HW, FLOOR_HD], [-FLOOR_HW, FLOOR_HD]
+  ];
+  ctx.save();
+  ctx.strokeStyle = dom === "HLD" ? "rgba(59, 130, 246, 0.22)" : "rgba(20, 184, 166, 0.22)";
+  ctx.lineWidth = 1.2;
+  pts.forEach(([ox, oz]) => {
+    const p1 = project(cx + ox, yBot, oz, w, h);
+    const p2 = project(cx + ox, yTop, oz, w, h);
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+  });
+
+  // Rooftop Building Title Banner
+  const roof = project(cx, yTop - 95, 0, w, h);
+  const title = dom === "HLD" ? "HLD BUILDING (142 Topics)" : "LLD BUILDING (162 Topics)";
+  ctx.font = "800 13px sans-serif";
+  const tw = ctx.measureText(title).width + 18;
+  ctx.fillStyle = dom === "HLD" ? "rgba(30, 64, 175, 0.92)" : "rgba(15, 118, 110, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(roof.sx - tw / 2, roof.sy - 14, tw, 24, 6) : ctx.rect(roof.sx - tw / 2, roof.sy - 14, tw, 24);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.fillText(title, roof.sx, roof.sy + 2);
   ctx.restore();
 }
 
@@ -654,7 +823,7 @@ function getMatchingNodes(queryStr) {
   if (!s) return [];
   return NODES.filter(n => {
     if (domainFilter !== "all" && n.domain !== domainFilter) return false;
-    return n.label.toLowerCase().includes(s) || n.kw.toLowerCase().includes(s) || n.sec.toLowerCase().includes(s);
+    return n.label.toLowerCase().includes(s) || n.kw.toLowerCase().includes(s) || n.sec.toLowerCase().includes(s) || getNodeBranch(n).toLowerCase().includes(s);
   });
 }
 
@@ -681,22 +850,37 @@ function render() {
   ctx.clearRect(0, 0, w, h);
 
   const { activeSet, neighborFloors } = getVisibilityState();
-  const isolatedFloor = (viewMode === "floors" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "floors" ? getYShift(isolatedFloor) : 0;
+  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
+  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
 
-  // Draw Floor Sheets in Floors View
-  if (viewMode === "floors") {
-    const floorCounts = Array(FLOOR_COUNT).fill(0);
-    NODES.forEach(n => {
-      if (domainFilter === "all" || n.domain === domainFilter) floorCounts[getNodeFloor(n)]++;
-    });
-    for (let f = 0; f < FLOOR_COUNT; f++) {
-      if (floorCounts[f] === 0) continue;
-      if (isolatedFloor === null || f === isolatedFloor) {
-        drawFloorSlab(f, w, h, "normal", yShift);
-      } else if (selectedId && neighborFloors.has(f)) {
-        drawFloorSlab(f, w, h, "ghost", yShift);
+  // Draw Twin Buildings (HLD Left, LLD Right)
+  if (viewMode === "buildings") {
+    const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
+    activeDoms.forEach(dom => {
+      if (isolatedFloor === null) drawBuildingPillars(dom, w, h, yShift);
+      for (let f = 0; f < FLOOR_COUNT; f++) {
+        const hasNodes = NODES.some(n => n.domain === dom && getNodeFloor(n) === f);
+        if (!hasNodes) continue;
+        if (isolatedFloor === null || f === isolatedFloor) {
+          drawBuildingFloorSlab(dom, f, w, h, "normal", yShift);
+        } else if (selectedId && neighborFloors.has(f)) {
+          drawBuildingFloorSlab(dom, f, w, h, "ghost", yShift);
+        }
       }
+    });
+
+    // Subtle Branch Wing labels when zoomed in or isolated on a floor
+    if (isolatedFloor !== null || zoom > 0.34) {
+      ctx.save();
+      ctx.font = "700 10.5px sans-serif";
+      ctx.textAlign = "center";
+      BRANCH_HEADERS.forEach(bh => {
+        if (isolatedFloor !== null && bh.floor !== isolatedFloor) return;
+        const p = project(bh.x, bh.y + yShift, bh.z, w, h);
+        ctx.fillStyle = bh.dom === "HLD" ? "rgba(30, 64, 175, 0.72)" : "rgba(15, 118, 110, 0.74)";
+        ctx.fillText("▸ " + bh.name.toUpperCase(), p.sx, p.sy);
+      });
+      ctx.restore();
     }
   }
 
@@ -709,10 +893,11 @@ function render() {
 
   const projMap = Object.fromEntries(projected.map(p => [p.node.id, p]));
 
-  // Draw Edges
+  // Draw Edges & Cross-Building Sky-Bridges
   EDGES.forEach(e => {
     const pa = projMap[e.a], pb = projMap[e.b];
     if (!pa || !pb || !pa.visible || !pb.visible) return;
+    const isCrossBuilding = pa.node.domain !== pb.node.domain;
 
     if (selectedId) {
       const isDirect = (e.a === selectedId && activeSet.has(e.b)) || (e.b === selectedId && activeSet.has(e.a));
@@ -720,30 +905,45 @@ function render() {
 
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(pa.sx, pa.sy);
-      ctx.lineTo(pb.sx, pb.sy);
-      if (e.type === "bridge") {
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = "#d97706";
-        ctx.lineWidth = 2.4;
+      if (isCrossBuilding || e.type === "bridge") {
+        const midX = (pa.sx + pb.sx) / 2;
+        const midY = (pa.sy + pb.sy) / 2 - Math.min(85, Math.abs(pa.sx - pb.sx) * 0.14 + 28);
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.quadraticCurveTo(midX, midY, pb.sx, pb.sy);
+        ctx.setLineDash([7, 4]);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = "700 10.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#b45309";
+        ctx.fillText("Bridge", midX, midY - 4);
       } else {
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
         ctx.strokeStyle = "#2563eb";
         ctx.lineWidth = 2.2;
+        ctx.stroke();
       }
-      ctx.stroke();
       ctx.restore();
     } else {
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(pa.sx, pa.sy);
-      ctx.lineTo(pb.sx, pb.sy);
-      if (e.type === "bridge") {
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "rgba(217, 119, 6, 0.16)";
+      if (isCrossBuilding || e.type === "bridge") {
+        const midX = (pa.sx + pb.sx) / 2;
+        const midY = (pa.sy + pb.sy) / 2 - Math.min(60, Math.abs(pa.sx - pb.sx) * 0.12 + 18);
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.quadraticCurveTo(midX, midY, pb.sx, pb.sy);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.34)";
+        ctx.lineWidth = 1.4;
       } else {
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
         ctx.strokeStyle = "rgba(100, 116, 139, 0.10)";
+        ctx.lineWidth = 1;
       }
-      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
     }
@@ -883,23 +1083,22 @@ function renderTopicList() {
 
   const q = searchQuery.trim().toLowerCase();
   const domainNodes = NODES.filter(n => domainFilter === "all" || n.domain === domainFilter);
-  const filteredNodes = domainNodes.filter(n => !q || n.label.toLowerCase().includes(q) || n.kw.toLowerCase().includes(q) || n.sec.toLowerCase().includes(q));
+  const filteredNodes = domainNodes.filter(n => !q || n.label.toLowerCase().includes(q) || n.kw.toLowerCase().includes(q) || n.sec.toLowerCase().includes(q) || getNodeBranch(n).toLowerCase().includes(q));
   const hldTotal = NODES.filter(n => n.domain === "HLD").length;
   const lldTotal = NODES.filter(n => n.domain === "LLD").length;
 
   listBtn.textContent = filteredNodes.length === NODES.length
-    ? `Topics: ${NODES.length} (${knownSet.size} known)`
-    : `Topics: ${filteredNodes.length} / ${NODES.length}`;
-  tpTitle.textContent = `Topics Directory (${filteredNodes.length} of ${NODES.length})`;
+    ? `Topics: ${NODES.length}`
+    : `Topics: ${filteredNodes.length}/${NODES.length}`;
+  tpTitle.textContent = `Topics (${filteredNodes.length} / ${NODES.length} · ${knownSet.size} known)`;
 
   const catCounts = { theory: 0, component: 0, algorithm: 0, pattern: 0 };
   filteredNodes.forEach(n => { catCounts[n.cat] = (catCounts[n.cat] || 0) + 1; });
 
   tpStats.innerHTML = `
-    <span class="stat-pill ${domainFilter === "all" ? "active" : ""}" data-dom="all">All (${NODES.length})</span>
-    <span class="stat-pill ${domainFilter === "HLD" ? "active" : ""}" data-dom="HLD">HLD (${hldTotal})</span>
-    <span class="stat-pill ${domainFilter === "LLD" ? "active" : ""}" data-dom="LLD">LLD (${lldTotal})</span>
-    <span class="stat-pill" style="cursor:default;background:#f1f5f9;">Known: ${knownSet.size}/${NODES.length}</span>
+    <span class="stat-pill ${domainFilter === "all" ? "active" : ""}" data-dom="all">Both (${NODES.length})</span>
+    <span class="stat-pill ${domainFilter === "HLD" ? "active" : ""}" data-dom="HLD">HLD Bldg (${hldTotal})</span>
+    <span class="stat-pill ${domainFilter === "LLD" ? "active" : ""}" data-dom="LLD">LLD Bldg (${lldTotal})</span>
     <span class="stat-pill" style="cursor:default;background:#f5f3ff;color:#6d28d9;">Theory: ${catCounts.theory}</span>
     <span class="stat-pill" style="cursor:default;background:#eff6ff;color:#1d4ed8;">Component: ${catCounts.component}</span>
     <span class="stat-pill" style="cursor:default;background:#fff7ed;color:#c2410c;">Algorithm: ${catCounts.algorithm}</span>
@@ -934,30 +1133,31 @@ function renderTopicList() {
     const names = getFloorNames();
     for (let f = 0; f < FLOOR_COUNT; f++) {
       const items = filteredNodes.filter(n => getNodeFloor(n) === f)
-        .sort((a, b) => a.domain.localeCompare(b.domain) || a.sec.localeCompare(b.sec) || a.label.localeCompare(b.label));
+        .sort((a, b) => a.domain.localeCompare(b.domain) || getNodeBranch(a).localeCompare(getNodeBranch(b)) || a.label.localeCompare(b.label));
       if (items.length) groups.push({ key: String(f), title: names[f], floorIdx: f, items });
     }
   } else {
-    const secMap = new Map();
+    const bMap = new Map();
     filteredNodes.forEach(n => {
-      if (!secMap.has(n.sec)) secMap.set(n.sec, []);
-      secMap.get(n.sec).push(n);
+      const k = `${n.domain} · ${getNodeBranch(n)}`;
+      if (!bMap.has(k)) bMap.set(k, { floorIdx: getNodeFloor(n), items: [] });
+      bMap.get(k).items.push(n);
     });
-    for (const [secName, items] of secMap.entries()) {
-      items.sort((a, b) => a.diff - b.diff || a.label.localeCompare(b.label));
-      groups.push({ key: secName, title: secName, floorIdx: null, items });
+    for (const [bTitle, info] of bMap.entries()) {
+      info.items.sort((a, b) => a.diff - b.diff || a.label.localeCompare(b.label));
+      groups.push({ key: bTitle, title: bTitle, floorIdx: info.floorIdx, items: info.items });
     }
   }
 
   groups.forEach((grp, idx) => {
     const det = document.createElement("details");
     det.className = "tp-group";
-    const isIsolated = grp.floorIdx !== null && viewMode === "floors" && floorFilter === String(grp.floorIdx);
+    const isIsolated = grp.floorIdx !== null && viewMode === "buildings" && floorFilter === String(grp.floorIdx);
     if (q || isIsolated || idx === 0) det.open = true;
 
     const sum = document.createElement("summary");
     const focusBtnHtml = grp.floorIdx !== null
-      ? `<button type="button" class="tp-focus-btn" data-iso="${grp.floorIdx}">${isIsolated ? "Show All" : "Only"}</button>`
+      ? `<button type="button" class="tp-focus-btn" data-iso="${grp.floorIdx}">${isIsolated ? "All Floors" : "Only F" + grp.floorIdx}</button>`
       : "";
     sum.innerHTML = `
       <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${grp.title}</span>
@@ -968,9 +1168,9 @@ function renderTopicList() {
       isoBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (viewMode !== "floors") {
-          viewMode = "floors";
-          document.getElementById("viewMode").value = "floors";
+        if (viewMode !== "buildings") {
+          viewMode = "buildings";
+          document.getElementById("viewMode").value = "buildings";
           document.getElementById("floorSelect").style.display = "inline-block";
           document.getElementById("stackOrder").style.display = "inline-block";
           computePositions();
@@ -990,11 +1190,14 @@ function renderTopicList() {
       btn.className = "tp-item" + (n.id === selectedId ? " selected" : "");
       btn.innerHTML = `
         <span class="dot" style="background:${CAT_COLORS[n.cat]};flex:0 0 auto;margin:0;"></span>
-        <span class="tp-name" title="${n.label} (${n.sec})">${n.label}</span>
+        <span class="tp-name" title="${n.label} — ${getNodeBranch(n)}">${n.label}</span>
         ${knownSet.has(n.id) ? '<span class="tp-known">✓</span>' : ""}
-        <span class="tp-dom">${n.domain}</span>
+        <span class="tp-dom ${n.domain.toLowerCase()}">${n.domain}</span>
       `;
-      btn.onclick = () => focusTopic(n.id);
+      btn.onclick = () => {
+        if (window.innerWidth <= 900) toggleTopicPanel(false);
+        focusTopic(n.id);
+      };
       listDiv.appendChild(btn);
     });
 
@@ -1013,7 +1216,7 @@ function focusTopic(id) {
     populateFloorSelect();
     computePositions();
   }
-  if (viewMode === "floors" && floorFilter !== "all") {
+  if (viewMode === "buildings" && floorFilter !== "all") {
     const tf = String(getNodeFloor(target));
     if (floorFilter !== tf) {
       floorFilter = tf;
@@ -1022,9 +1225,9 @@ function focusTopic(id) {
     }
   }
   selectNode(target.id);
-  zoom = Math.max(zoom, viewMode === "floors" ? 0.56 : 0.48);
-  const isolatedFloor = (viewMode === "floors" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "floors" ? getYShift(isolatedFloor) : 0;
+  zoom = Math.max(zoom, viewMode === "buildings" ? 0.56 : 0.48);
+  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
+  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
   const p = project(target.x, target.y + yShift, target.z, stageW, stageH);
   panX += stageW / 2 - p.sx;
   panY += stageH / 2 - p.sy;
@@ -1046,21 +1249,61 @@ function selectNode(id) {
     return;
   }
   const n = NODE_MAP[id];
+  const fIdx = getNodeFloor(n);
+  const branchName = getNodeBranch(n);
+  const diffNames = ["Foundational", "Beginner", "Intermediate", "Advanced"];
+
   document.getElementById("dTitle").textContent = n.label;
-  document.getElementById("dDomain").textContent = `${n.domain} • ${n.year}`;
+  const domEl = document.getElementById("dDomain");
+  domEl.textContent = `${n.domain} Building`;
+  domEl.className = "domain-tag " + n.domain.toLowerCase();
+  document.getElementById("dFloorBadge").textContent = `Floor ${fIdx} · ${branchName}`;
   const catEl = document.getElementById("dCat");
   catEl.textContent = CAT_NAMES[n.cat];
   catEl.style.background = CAT_COLORS[n.cat];
-  document.getElementById("dFloorBadge").textContent = getFloorNames()[getNodeFloor(n)] || ("Floor " + getNodeFloor(n));
-  document.getElementById("dDesc").textContent = "Section: " + n.sec;
+
+  document.getElementById("dDesc").textContent = `Section: ${n.sec} · Level: ${diffNames[n.diff] || "Core"} · Era: ${n.year}`;
   document.getElementById("dKeywords").textContent = "Keywords: " + (n.kw || n.label);
+
+  // Dynamic Topic Learning Guide
+  const validBefore = n.before.filter(tid => NODE_MAP[tid]);
+  const validAfter = n.after.filter(tid => NODE_MAP[tid]);
+  const validBridge = n.bridge.filter(tid => NODE_MAP[tid]);
+  const unlearnedPre = validBefore.filter(tid => !knownSet.has(tid));
+
+  let guideText = "";
+  if (validBefore.length === 0) {
+    guideText = `Start Here (${n.domain} Entry Point). `;
+  } else if (unlearnedPre.length > 0) {
+    guideText = `Learn Before: Review ${unlearnedPre.length} prerequisite topic${unlearnedPre.length > 1 ? "s" : ""} first (${unlearnedPre.map(tid => NODE_MAP[tid].label).slice(0, 2).join(", ")}${unlearnedPre.length > 2 ? "…" : ""}). `;
+  } else {
+    guideText = `Prerequisites Completed! `;
+  }
+  if (validAfter.length > 0) {
+    guideText += `Then Learn After: ${validAfter.length} next topic${validAfter.length > 1 ? "s" : ""} unlock from here.`;
+  } else {
+    guideText += `Capstone topic in this branch.`;
+  }
+  if (validBridge.length > 0) {
+    guideText += ` Sky-Bridge connects to ${validBridge.length} topic${validBridge.length > 1 ? "s" : ""} across buildings.`;
+  }
+  document.getElementById("dGuide").textContent = guideText;
+
+  const prevBtn = document.getElementById("dPrevBtn");
+  const nextBtn = document.getElementById("dNextBtn");
+  prevBtn.disabled = validBefore.length === 0;
+  nextBtn.disabled = validAfter.length === 0;
+  prevBtn.style.opacity = validBefore.length ? "1" : "0.45";
+  nextBtn.style.opacity = validAfter.length ? "1" : "0.45";
+  prevBtn.onclick = () => { if (validBefore.length) focusTopic(validBefore[0]); };
+  nextBtn.onclick = () => { if (validAfter.length) focusTopic(validAfter[0]); };
 
   const kBtn = document.getElementById("dKnownBtn");
   const isK = knownSet.has(n.id);
-  kBtn.textContent = isK ? "✓ Marked as Known" : "Mark as Known";
+  kBtn.textContent = isK ? "✓ Marked Known" : "Mark Known";
   kBtn.classList.toggle("active", isK);
 
-  const renderChips = (elId, list) => {
+  const renderChips = (elId, list, isBridgeList) => {
     const el = document.getElementById(elId);
     el.innerHTML = "";
     if (!list.length) {
@@ -1071,16 +1314,17 @@ function selectNode(id) {
       const target = NODE_MAP[tid];
       if (!target) return;
       const chip = document.createElement("span");
-      chip.className = "chip";
-      chip.innerHTML = `${target.label} <span class="fl-tag">[F${getNodeFloor(target)}]</span>`;
+      chip.className = "chip" + (isBridgeList ? " bridge-chip" : "");
+      const mark = knownSet.has(tid) ? "✓ " : "";
+      chip.innerHTML = `${mark}${target.label} <span class="fl-tag">[${target.domain} F${getNodeFloor(target)}]</span>`;
       chip.onclick = () => focusTopic(tid);
       el.appendChild(chip);
     });
   };
 
-  renderChips("dBefore", n.before);
-  renderChips("dAfter", n.after);
-  renderChips("dBridge", n.bridge);
+  renderChips("dBefore", validBefore, false);
+  renderChips("dAfter", validAfter, false);
+  renderChips("dBridge", validBridge, true);
   drawer.classList.add("open");
   renderTopicList();
 }
@@ -1099,12 +1343,25 @@ document.getElementById("listBtn").onclick = () => toggleTopicPanel();
 document.getElementById("tpCloseBtn").onclick = () => toggleTopicPanel(false);
 document.getElementById("tabFloor").onclick = () => { listGroupBy = "floor"; renderTopicList(); };
 document.getElementById("tabSection").onclick = () => { listGroupBy = "section"; renderTopicList(); };
+document.getElementById("ctrlToggleBtn").onclick = () => {
+  const tb = document.getElementById("topbar");
+  const open = tb.classList.toggle("ctrl-open");
+  document.getElementById("ctrlToggleBtn").textContent = open ? "Filters ▴" : "Filters ▾";
+  resize();
+  fitCamera(true);
+};
+document.getElementById("touchModeBtn").onclick = () => {
+  touchDragMode = touchDragMode === "rotate" ? "pan" : "rotate";
+  const btn = document.getElementById("touchModeBtn");
+  btn.textContent = touchDragMode === "pan" ? "Pan" : "Rotate";
+  btn.classList.toggle("active-btn", touchDragMode === "pan");
+};
 
 document.getElementById("viewMode").onchange = (e) => {
   viewMode = e.target.value;
-  const isFloors = viewMode === "floors";
-  document.getElementById("floorSelect").style.display = isFloors ? "inline-block" : "none";
-  document.getElementById("stackOrder").style.display = isFloors ? "inline-block" : "none";
+  const isBldg = viewMode === "buildings";
+  document.getElementById("floorSelect").style.display = isBldg ? "inline-block" : "none";
+  document.getElementById("stackOrder").style.display = isBldg ? "inline-block" : "none";
   computePositions();
   fitCamera();
   renderTopicList();
@@ -1160,23 +1417,24 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
 document.getElementById("resetBtn").onclick = () => fitCamera(false);
 document.getElementById("fitBtn").onclick = () => fitCamera(false);
 document.getElementById("ziBtn").onclick = () => { zoom = Math.min(4, zoom * 1.22); };
-document.getElementById("zoBtn").onclick = () => { zoom = Math.max(0.1, zoom / 1.22); };
+document.getElementById("zoBtn").onclick = () => { zoom = Math.max(0.08, zoom / 1.22); };
 
-// Mouse & Pan/Rotate/Hover/Click
-function findNodeAt(clientX, clientY) {
+// Mouse & Touch Hit-Testing
+function findNodeAt(clientX, clientY, isTouch) {
   const rect = canvas.getBoundingClientRect();
   const mx = clientX - rect.left;
   const my = clientY - rect.top;
   const { activeSet } = getVisibilityState();
-  const isolatedFloor = (viewMode === "floors" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "floors" ? getYShift(isolatedFloor) : 0;
+  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
+  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
 
   let hit = null, bestZ = Infinity;
   NODES.forEach(n => {
     const vis = isNodeVisible(n, isolatedFloor, activeSet);
     if (!vis.visible) return;
     const p = project(n.x, n.y + yShift, n.z, stageW, stageH);
-    const hitRadius = Math.max(15, 11 * p.scale + 6);
+    const baseHit = isTouch ? 24 : 15;
+    const hitRadius = Math.max(baseHit, 11 * p.scale + (isTouch ? 12 : 6));
     const d = Math.hypot(mx - p.sx, my - p.sy);
     if (d <= hitRadius && p.z < bestZ) {
       bestZ = p.z;
@@ -1193,7 +1451,7 @@ canvas.addEventListener("mousedown", e => {
   isDragging = true;
   downX = lastX = e.clientX;
   downY = lastY = e.clientY;
-  dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "rotate";
+  dragMode = (e.button === 2 || e.shiftKey) ? "pan" : touchDragMode;
 });
 
 canvas.addEventListener("mouseleave", () => {
@@ -1203,7 +1461,7 @@ canvas.addEventListener("mouseleave", () => {
 window.addEventListener("mousemove", e => {
   if (!isDragging) {
     if (e.target === canvas) {
-      hoverId = findNodeAt(e.clientX, e.clientY);
+      hoverId = findNodeAt(e.clientX, e.clientY, false);
       canvas.style.cursor = hoverId ? "pointer" : "grab";
     } else {
       hoverId = null;
@@ -1230,16 +1488,85 @@ window.addEventListener("mouseup", e => {
   isDragging = false;
   const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
   if (moved < 5) {
-    selectNode(findNodeAt(e.clientX, e.clientY));
+    selectNode(findNodeAt(e.clientX, e.clientY, false));
   }
 });
+
+// Multi-Touch Mobile Gestures (1-finger Rotate/Pan/Tap, 2-finger Pinch Zoom & Pan)
+let touchState = null;
+canvas.addEventListener("touchstart", e => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    touchState = { mode: "single", startX: t.clientX, startY: t.clientY, lastX: t.clientX, lastY: t.clientY, moved: false };
+  } else if (e.touches.length === 2) {
+    const [a, b] = e.touches;
+    touchState = {
+      mode: "pinch",
+      midX: (a.clientX + b.clientX) / 2,
+      midY: (a.clientY + b.clientY) / 2,
+      dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1
+    };
+  }
+}, { passive: true });
+
+canvas.addEventListener("touchmove", e => {
+  if (!touchState) return;
+  e.preventDefault();
+  if (e.touches.length === 1 && touchState.mode === "single") {
+    const t = e.touches[0];
+    const dx = t.clientX - touchState.lastX;
+    const dy = t.clientY - touchState.lastY;
+    if (Math.hypot(t.clientX - touchState.startX, t.clientY - touchState.startY) > 8) {
+      touchState.moved = true;
+    }
+    touchState.lastX = t.clientX;
+    touchState.lastY = t.clientY;
+    if (touchDragMode === "pan") {
+      panX += dx;
+      panY += dy;
+    } else {
+      rotY += dx * 0.008;
+      rotX += dy * 0.008;
+      rotX = Math.max(-1.45, Math.min(1.45, rotX));
+    }
+  } else if (e.touches.length === 2) {
+    const [a, b] = e.touches;
+    const midX = (a.clientX + b.clientX) / 2;
+    const midY = (a.clientY + b.clientY) / 2;
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+    if (touchState.mode === "pinch") {
+      panX += midX - touchState.midX;
+      panY += midY - touchState.midY;
+      zoom *= dist / touchState.dist;
+      zoom = Math.max(0.08, Math.min(4, zoom));
+    }
+    touchState = { mode: "pinch", midX, midY, dist };
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchend", e => {
+  if (touchState && touchState.mode === "single" && !touchState.moved && e.changedTouches.length) {
+    const t = e.changedTouches[0];
+    selectNode(findNodeAt(t.clientX, t.clientY, true));
+  }
+  if (e.touches.length === 0) touchState = null;
+  else if (e.touches.length === 1) {
+    const t = e.touches[0];
+    touchState = { mode: "single", startX: t.clientX, startY: t.clientY, lastX: t.clientX, lastY: t.clientY, moved: true };
+  }
+});
+
+canvas.addEventListener("touchcancel", () => { touchState = null; });
 
 canvas.addEventListener("wheel", e => {
   e.preventDefault();
   zoom *= e.deltaY > 0 ? 0.92 : 1.08;
-  zoom = Math.max(0.1, Math.min(4, zoom));
+  zoom = Math.max(0.08, Math.min(4, zoom));
 }, { passive: false });
 
+if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+  document.getElementById("hint").textContent = "1-finger: Rotate • 2-finger: Pan & Pinch Zoom • Tap ball: Learning Guide";
+}
 listOpen = window.innerWidth >= 980;
 document.getElementById("topicPanel").classList.toggle("closed", !listOpen);
 document.getElementById("listBtn").classList.toggle("active-btn", listOpen);
