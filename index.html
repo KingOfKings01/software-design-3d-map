@@ -205,12 +205,11 @@
       <div class="fs-section">
         <div class="fs-head-row">
           <span class="fs-label">Which Map</span>
-          <span class="fs-hint">1-tap switch</span>
+          <span class="fs-hint">Toggle 1 or both</span>
         </div>
         <div class="seg-group" id="domainChips">
-          <button type="button" class="seg-btn on" data-domain="all" title="Show both System Design and Code Design">Both (304)</button>
-          <button type="button" class="seg-btn" data-domain="HLD" title="System Architecture / High-Level Design">System · HLD</button>
-          <button type="button" class="seg-btn" data-domain="LLD" title="Code / Classes / Low-Level Design">Code · LLD</button>
+          <button type="button" class="seg-btn on" data-domain="HLD" title="Toggle System Architecture (HLD)">✓ System · HLD (161)</button>
+          <button type="button" class="seg-btn on" data-domain="LLD" title="Toggle Code Design (LLD)">✓ Code · LLD (166)</button>
         </div>
       </div>
 
@@ -1067,10 +1066,11 @@ function syncFilterUI() {
   const lldTotal = NODES.filter(n => n.domain === "LLD").length;
   document.querySelectorAll("#domainChips [data-domain]").forEach(b => {
     const d = b.dataset.domain;
-    b.classList.toggle("on", d === domainFilter);
-    if (d === "all") b.textContent = `Both (${NODES.length})`;
-    else if (d === "HLD") b.textContent = `System · HLD (${hldTotal})`;
-    else if (d === "LLD") b.textContent = `Code · LLD (${lldTotal})`;
+    const isOn = domainFilter === "all" || domainFilter === d;
+    b.classList.toggle("on", isOn);
+    const cnt = d === "HLD" ? hldTotal : lldTotal;
+    const lbl = d === "HLD" ? "System · HLD" : "Code · LLD";
+    b.textContent = `${isOn ? "✓ " : ""}${lbl} (${cnt})`;
   });
   document.querySelectorAll("#stackOrderBox [data-stack]").forEach(b => b.classList.toggle("on", b.dataset.stack === stackOrder));
   document.querySelectorAll("#colorByBox [data-color]").forEach(b => b.classList.toggle("on", b.dataset.color === colorBy));
@@ -1956,7 +1956,14 @@ document.getElementById("resetFiltersBtn").onclick = () => {
 };
 
 document.querySelectorAll("#domainChips [data-domain]").forEach(btn => {
-  btn.onclick = () => setDomainFilter(btn.dataset.domain);
+  btn.onclick = () => {
+    const d = btn.dataset.domain;
+    if (domainFilter === "all") {
+      setDomainFilter(d === "HLD" ? "LLD" : "HLD");
+    } else if (domainFilter !== d) {
+      setDomainFilter("all");
+    }
+  };
 });
 document.querySelectorAll("#stackOrderBox [data-stack]").forEach(btn => {
   btn.onclick = () => setStackOrder(btn.dataset.stack);
