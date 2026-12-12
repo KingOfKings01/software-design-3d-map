@@ -51,17 +51,39 @@
     -webkit-overflow-scrolling: touch;
   }
   .fs-section {
-    display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;
+    display: flex; flex-direction: column; gap: 6px; padding-bottom: 9px; border-bottom: 1px solid #f1f5f9;
   }
   .fs-section:last-child { border-bottom: none; padding-bottom: 4px; }
-  .fs-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
-  .fs-field {
-    display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px;
+  .fs-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .fs-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #334155; }
+  .fs-hint { font-size: 11px; color: #64748b; line-height: 1.3; }
+  .fs-sub { font-size: 11.5px; font-weight: 600; color: #334155; margin-top: 2px; }
+  .fs-section button { min-width: 0; }
+  .fs-row { display: flex; gap: 5px; }
+  .fs-row button { flex: 1; padding: 0 7px; font-size: 12px; font-weight: 600; height: 29px; }
+  .seg-group { display: flex; gap: 4px; flex-wrap: wrap; }
+  .seg-btn {
+    flex: 1 1 auto; height: 28px; padding: 0 8px; font-size: 11.5px; font-weight: 600;
+    border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; white-space: nowrap;
   }
-  .fs-field-lbl { font-size: 11.5px; font-weight: 600; color: #334155; white-space: nowrap; }
-  .fs-section select, .fs-section button { width: 100%; min-width: 0; text-overflow: ellipsis; }
-  .fs-row { display: flex; gap: 6px; }
-  .fs-row button { flex: 1; }
+  .seg-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .seg-btn.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+  .f-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px;
+    font-size: 11.5px; font-weight: 600; border-radius: 999px; border: 1px solid #cbd5e1;
+    background: #fff; color: #334155; cursor: pointer;
+  }
+  .f-pill:hover { background: #f8fafc; border-color: #94a3b8; }
+  .f-pill.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .f-pill .dot { margin-right: 0; flex: 0 0 auto; }
+  .floor-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .floor-pill {
+    height: 27px; padding: 0; font-size: 11.5px; font-weight: 700; border-radius: 6px;
+    border: 1px solid #cbd5e1; background: #fff; color: #334155; text-align: center;
+  }
+  .floor-pill:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .floor-pill.on { background: #2563eb; color: #fff; border-color: #2563eb; }
   .pin-status-box {
     font-size: 11.5px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0;
     border-radius: 6px; padding: 6px 8px; line-height: 1.35;
@@ -225,84 +247,83 @@
 <div id="workspace">
   <aside id="filterSidebar" aria-label="Map Controls and Filters">
     <div class="fs-head">
-      <h3>Map Controls</h3>
+      <h3>Easy Filters</h3>
       <button id="fsCloseBtn" class="btn-close" title="Hide Sidebar">✕</button>
     </div>
     <div class="fs-body">
       <div class="fs-section">
-        <span class="fs-label">Pin & Orbit</span>
-        <div id="pinStatusBox" class="pin-status-box">Select or double-click a topic to lock center.</div>
-        <div class="fs-row">
-          <button id="sidebarPinBtn">Pin & Lock</button>
-          <button id="sidebarUnpinBtn" style="flex:0 0 auto;">Unpin</button>
+        <div class="fs-head-row">
+          <span class="fs-label">Which Map</span>
+          <span class="fs-hint">1-tap switch</span>
         </div>
-        <div class="fs-field">
-          <span class="fs-field-lbl">Drag</span>
-          <div class="fs-row">
-            <button id="sidebarRotateBtn" class="active-btn">Rotate</button>
-            <button id="sidebarPanBtn">Pan</button>
+        <div class="seg-group" id="domainChips">
+          <button type="button" class="seg-btn on" data-domain="all" title="Show both System Design and Code Design">Both (304)</button>
+          <button type="button" class="seg-btn" data-domain="HLD" title="System Architecture / High-Level Design">System · HLD</button>
+          <button type="button" class="seg-btn" data-domain="LLD" title="Code / Classes / Low-Level Design">Code · LLD</button>
+        </div>
+      </div>
+
+      <div class="fs-section">
+        <div class="fs-head-row">
+          <span class="fs-label">Topic Area</span>
+          <span class="fs-hint">Tap to highlight</span>
+        </div>
+        <div class="chip-wrap" id="fieldFilterBox"></div>
+      </div>
+
+      <div class="fs-section" id="floorSelectRow">
+        <div class="fs-head-row">
+          <span class="fs-label">Pick a Floor</span>
+          <span class="fs-hint">Tap to focus</span>
+        </div>
+        <div class="floor-grid" id="floorChips"></div>
+        <div class="fs-hint" id="floorInfoText" style="font-weight:600;color:#1e40af;">Showing all 11 floors</div>
+      </div>
+
+      <div class="fs-section">
+        <span class="fs-label">Map Layout</span>
+        <span class="fs-sub">Shape</span>
+        <div class="seg-group" id="viewModeBox">
+          <button type="button" class="seg-btn on" data-view="buildings" title="Arrange topics into 11 floor levels">Buildings</button>
+          <button type="button" class="seg-btn" data-view="tree" title="Show natural 3D branch clusters">Branch Trees</button>
+        </div>
+
+        <div id="stackOrderRow">
+          <span class="fs-sub" style="display:block;margin-bottom:5px;">Group Floors By</span>
+          <div class="seg-group" id="stackOrderBox">
+            <button type="button" class="seg-btn on" data-stack="branch" title="Group by subject & branch">Topics</button>
+            <button type="button" class="seg-btn" data-stack="diff" title="Bottom = beginner, Top = advanced">Easy → Hard</button>
+            <button type="button" class="seg-btn" data-stack="year" title="Bottom = older concepts, Top = newer">Old → New</button>
           </div>
         </div>
-      </div>
 
-      <div class="fs-section">
-        <span class="fs-label">Filters</span>
-        <div class="fs-field">
-          <span class="fs-field-lbl">Building</span>
-          <select id="domainFilter" title="Filter Building (HLD / LLD)">
-            <option value="all">All (HLD + LLD · 304)</option>
-            <option value="HLD">HLD Only (142)</option>
-            <option value="LLD">LLD Only (162)</option>
-          </select>
+        <span class="fs-sub">Sphere Colors</span>
+        <div class="seg-group" id="colorByBox">
+          <button type="button" class="seg-btn on" data-color="field" title="Color spheres by area (Code, DB, Network...)">By Area</button>
+          <button type="button" class="seg-btn" data-color="cat" title="Color spheres by Theory, Component, Algorithm, Pattern">By Kind</button>
         </div>
-        <div class="fs-field">
-          <span class="fs-field-lbl">Field</span>
-          <select id="fieldFilter" title="Filter by Engineering Field"></select>
-        </div>
-        <div class="fs-field" id="floorSelectRow">
-          <span class="fs-field-lbl">Floor</span>
-          <select id="floorSelect" title="Select Floor"></select>
-        </div>
-      </div>
-
-      <div class="fs-section">
-        <span class="fs-label">View & Style</span>
-        <div class="fs-field">
-          <span class="fs-field-lbl">Layout</span>
-          <select id="viewMode" title="Switch 3D Layout">
-            <option value="buildings">Twin Buildings</option>
-            <option value="tree">Branch Trees</option>
-          </select>
-        </div>
-        <div class="fs-field" id="stackOrderRow">
-          <span class="fs-field-lbl">Order By</span>
-          <select id="stackOrder" title="How to Sort Topics onto Floors">
-            <option value="branch">Branches</option>
-            <option value="diff">Difficulty</option>
-            <option value="year">Year</option>
-          </select>
-        </div>
-        <div class="fs-field">
-          <span class="fs-field-lbl">Color By</span>
-          <select id="colorBy" title="Color spheres by Field or Topic Type">
-            <option value="field">Field</option>
-            <option value="cat">Topic Type</option>
-          </select>
-        </div>
-        <div class="fs-field">
-          <span class="fs-field-lbl">Labels</span>
-          <select id="labelMode" title="Manage floating labels density">
-            <option value="auto">Auto (No Overlap)</option>
-            <option value="hover">Hover Only</option>
-            <option value="all">Show All</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="fs-section">
-        <span class="fs-label">Legend</span>
         <div class="legend" id="legendBox"></div>
-        <button id="resetFiltersBtn" style="margin-top:4px;">Reset Filters</button>
+
+        <span class="fs-sub">Show Names</span>
+        <div class="seg-group" id="labelModeBox">
+          <button type="button" class="seg-btn on" data-lbl="auto" title="Show readable names without overlap">Smart</button>
+          <button type="button" class="seg-btn" data-lbl="hover" title="Show names only on hover or click">On Hover</button>
+          <button type="button" class="seg-btn" data-lbl="all" title="Show all visible topic names">All</button>
+        </div>
+      </div>
+
+      <div class="fs-section">
+        <span class="fs-label">Focus & Drag</span>
+        <div id="pinStatusBox" class="pin-status-box">Double-click a sphere (or tap Pin) to spin around it.</div>
+        <div class="fs-row">
+          <button type="button" id="sidebarPinBtn">Pin Center</button>
+          <button type="button" id="sidebarUnpinBtn" style="flex:0 0 auto;">Unpin</button>
+        </div>
+        <div class="fs-row" style="margin-top:2px;">
+          <button type="button" id="sidebarRotateBtn" class="active-btn" title="Drag rotates camera">Drag: Spin</button>
+          <button type="button" id="sidebarPanBtn" title="Drag slides camera">Drag: Move</button>
+        </div>
+        <button type="button" id="resetFiltersBtn" style="margin-top:6px;width:100%;font-weight:600;">Reset All Filters</button>
       </div>
     </div>
   </aside>
@@ -1099,8 +1120,20 @@ function computePositions() {
   FLOOR_HD = maxHD;
 }
 
+function syncFilterUI() {
+  document.querySelectorAll("#domainChips [data-domain]").forEach(b => b.classList.toggle("on", b.dataset.domain === domainFilter));
+  document.querySelectorAll("#viewModeBox [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === viewMode));
+  document.querySelectorAll("#stackOrderBox [data-stack]").forEach(b => b.classList.toggle("on", b.dataset.stack === stackOrder));
+  document.querySelectorAll("#colorByBox [data-color]").forEach(b => b.classList.toggle("on", b.dataset.color === colorBy));
+  document.querySelectorAll("#labelModeBox [data-lbl]").forEach(b => b.classList.toggle("on", b.dataset.lbl === labelMode));
+  syncFloorControlsVisibility();
+  populateFieldSelect();
+  populateFloorSelect();
+  renderLegend();
+}
+
 function populateFieldSelect() {
-  const selEl = document.getElementById("fieldFilter");
+  const box = document.getElementById("fieldFilterBox");
   const counts = {};
   Object.keys(FIELDS).forEach(k => counts[k] = 0);
   NODES.forEach(n => {
@@ -1109,31 +1142,34 @@ function populateFieldSelect() {
     }
   });
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const prev = fieldFilter;
-  selEl.innerHTML = `<option value="all">All Fields (${total})</option>` +
-    Object.entries(FIELDS).map(([k, info]) => `<option value="${k}">${info.label} (${counts[k]})</option>`).join("");
-  selEl.value = prev;
-  if (selEl.value !== prev) {
-    fieldFilter = "all";
-    selEl.value = "all";
-  }
+  if (fieldFilter !== "all" && !(fieldFilter in FIELDS)) fieldFilter = "all";
+
+  box.innerHTML = `<button type="button" class="f-pill ${fieldFilter === "all" ? "on" : ""}" data-field="all">All (${total})</button>` +
+    Object.entries(FIELDS).filter(([k]) => counts[k] > 0 || fieldFilter === k).map(([k, info]) =>
+      `<button type="button" class="f-pill ${fieldFilter === k ? "on" : ""}" data-field="${k}" title="Show ${info.label} topics"><i class="dot" style="background:${info.color}"></i>${info.label} (${counts[k]})</button>`
+    ).join("");
+  box.querySelectorAll("[data-field]").forEach(btn => {
+    btn.onclick = () => {
+      const f = btn.dataset.field;
+      setFieldFilter(f !== "all" && fieldFilter === f ? "all" : f);
+    };
+  });
 }
 
 function renderLegend() {
   const box = document.getElementById("legendBox");
   if (colorBy === "field") {
-    box.innerHTML = Object.entries(FIELDS).map(([, info]) =>
-      `<span><i class="dot" style="background:${info.color}"></i>${info.label.split(" ")[0]}</span>`
-    ).join("") + `<span><i class="ring-dot"></i>Known</span>`;
+    box.innerHTML = `<span><i class="ring-dot"></i>Marked as Known (ring)</span>`;
   } else {
     box.innerHTML = Object.keys(CAT_COLORS).map(k =>
-      `<span><i class="dot" style="background:${CAT_COLORS[k]}"></i>${CAT_NAMES[k].split(" /")[0]}</span>`
+      `<span><i class="dot" style="background:${CAT_COLORS[k]}"></i>${CAT_NAMES[k]}</span>`
     ).join("") + `<span><i class="ring-dot"></i>Known</span>`;
   }
 }
 
 function populateFloorSelect() {
-  const selEl = document.getElementById("floorSelect");
+  const box = document.getElementById("floorChips");
+  const infoEl = document.getElementById("floorInfoText");
   const names = getFloorNames();
   const counts = Array(FLOOR_COUNT).fill(0);
   NODES.forEach(n => {
@@ -1141,18 +1177,33 @@ function populateFloorSelect() {
       counts[getNodeFloor(n)]++;
     }
   });
-  const prev = floorFilter;
-  selEl.innerHTML = `<option value="all">All Floors</option>` +
-    names.map((nm, i) => `<option value="${i}">${nm.replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} (${counts[i]})</option>`).join("");
-  selEl.value = prev;
-  if (selEl.value !== prev) {
+  if (floorFilter !== "all" && (isNaN(parseInt(floorFilter, 10)) || parseInt(floorFilter, 10) < 0 || parseInt(floorFilter, 10) >= FLOOR_COUNT)) {
     floorFilter = "all";
-    selEl.value = "all";
   }
+
+  const getDesc = (val) => {
+    if (val === "all") return `Showing all ${FLOOR_COUNT} floors`;
+    const i = parseInt(val, 10);
+    return `${names[i].replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} (${counts[i]})`;
+  };
+  infoEl.textContent = getDesc(floorFilter);
+
+  box.innerHTML = `<button type="button" class="floor-pill ${floorFilter === "all" ? "on" : ""}" data-fl="all" title="Show all floors">All</button>` +
+    names.map((nm, i) => {
+      const shortTitle = nm.replace(/^Floor\s+(\d+):\s*/, "F$1 · ");
+      return `<button type="button" class="floor-pill ${floorFilter === String(i) ? "on" : ""}" data-fl="${i}" title="${shortTitle} (${counts[i]})" style="${counts[i] === 0 ? "opacity:0.45;" : ""}">${i}</button>`;
+    }).join("");
+
+  box.querySelectorAll("[data-fl]").forEach(btn => {
+    const fl = btn.dataset.fl;
+    btn.onmouseenter = () => { infoEl.textContent = getDesc(fl); };
+    btn.onmouseleave = () => { infoEl.textContent = getDesc(floorFilter); };
+    btn.onclick = () => setFloorFilter(fl !== "all" && floorFilter === fl ? "all" : fl);
+  });
 }
 
 function syncFloorControlsVisibility() {
-  const show = viewMode === "buildings" ? "grid" : "none";
+  const show = viewMode === "buildings" ? "block" : "none";
   document.getElementById("floorSelectRow").style.display = show;
   document.getElementById("stackOrderRow").style.display = show;
 }
@@ -1707,29 +1758,12 @@ function renderTopicList() {
     }).join("")}
   `;
   tpStats.querySelectorAll("[data-dom]").forEach(el => {
-    el.onclick = () => {
-      domainFilter = el.dataset.dom;
-      document.getElementById("domainFilter").value = domainFilter;
-      if (selectedId && NODE_MAP[selectedId] && domainFilter !== "all" && NODE_MAP[selectedId].domain !== domainFilter) {
-        selectNode(null);
-      }
-      populateFieldSelect();
-      populateFloorSelect();
-      computePositions();
-      updateSearchUI();
-      fitCamera();
-      renderTopicList();
-    };
+    el.onclick = () => setDomainFilter(el.dataset.dom);
   });
   tpStats.querySelectorAll("[data-fld]").forEach(el => {
     el.onclick = () => {
       const fKey = el.dataset.fld;
-      fieldFilter = fieldFilter === fKey ? "all" : fKey;
-      document.getElementById("fieldFilter").value = fieldFilter;
-      populateFloorSelect();
-      updateSearchUI();
-      fitCamera();
-      renderTopicList();
+      setFieldFilter(fieldFilter === fKey ? "all" : fKey);
     };
   });
 
@@ -1795,15 +1829,9 @@ function renderTopicList() {
         e.preventDefault();
         e.stopPropagation();
         if (viewMode !== "buildings") {
-          viewMode = "buildings";
-          document.getElementById("viewMode").value = "buildings";
-          syncFloorControlsVisibility();
-          computePositions();
+          setViewMode("buildings", false);
         }
-        floorFilter = isIsoFloor ? "all" : String(grp.floorIdx);
-        document.getElementById("floorSelect").value = floorFilter;
-        fitCamera();
-        renderTopicList();
+        setFloorFilter(isIsoFloor ? "all" : String(grp.floorIdx));
       };
     }
     const isoFldBtn = sum.querySelector("[data-isofld]");
@@ -1811,12 +1839,7 @@ function renderTopicList() {
       isoFldBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        fieldFilter = isIsoField ? "all" : grp.fieldKey;
-        document.getElementById("fieldFilter").value = fieldFilter;
-        populateFloorSelect();
-        updateSearchUI();
-        fitCamera();
-        renderTopicList();
+        setFieldFilter(isIsoField ? "all" : grp.fieldKey);
       };
     }
 
@@ -1953,22 +1976,16 @@ function focusTopic(id) {
   const target = NODE_MAP[id];
   if (!target) return;
   if (domainFilter !== "all" && target.domain !== domainFilter) {
-    domainFilter = "all";
-    document.getElementById("domainFilter").value = "all";
-    populateFieldSelect();
-    populateFloorSelect();
-    computePositions();
+    setDomainFilter("all", false);
   }
   if (fieldFilter !== "all" && getNodeField(target) !== fieldFilter) {
-    fieldFilter = "all";
-    document.getElementById("fieldFilter").value = "all";
-    populateFloorSelect();
+    setFieldFilter("all", false);
   }
   if (viewMode === "buildings" && floorFilter !== "all") {
     const tf = String(getNodeFloor(target));
     if (floorFilter !== tf) {
       floorFilter = tf;
-      document.getElementById("floorSelect").value = tf;
+      populateFloorSelect();
       const wasLocked = pivotLocked;
       fitCamera(true);
       pivotLocked = wasLocked;
@@ -2130,6 +2147,54 @@ document.getElementById("sidebarRotateBtn").onclick = () => setDragMode("rotate"
 document.getElementById("sidebarPanBtn").onclick = () => setDragMode("pan");
 document.getElementById("touchModeBtn").onclick = () => setDragMode(touchDragMode === "rotate" ? "pan" : "rotate");
 
+function setViewMode(val, refit = true) {
+  viewMode = val;
+  syncFilterUI();
+  computePositions();
+  if (refit) fitCamera(false);
+  renderTopicList();
+}
+function setDomainFilter(val, refit = true) {
+  domainFilter = val;
+  if (selectedId && NODE_MAP[selectedId] && domainFilter !== "all" && NODE_MAP[selectedId].domain !== domainFilter) {
+    selectNode(null);
+  }
+  syncFilterUI();
+  computePositions();
+  updateSearchUI();
+  if (refit) fitCamera(false);
+  renderTopicList();
+}
+function setFieldFilter(val, refit = true) {
+  fieldFilter = val;
+  syncFilterUI();
+  updateSearchUI();
+  if (refit) fitCamera(false);
+  renderTopicList();
+}
+function setFloorFilter(val, refit = true) {
+  floorFilter = val;
+  syncFilterUI();
+  if (refit) fitCamera(false);
+  renderTopicList();
+}
+function setStackOrder(val) {
+  stackOrder = val;
+  syncFilterUI();
+  computePositions();
+  if (selectedId) selectNode(selectedId);
+  else renderTopicList();
+}
+function setColorBy(val) {
+  colorBy = val;
+  syncFilterUI();
+  renderTopicList();
+}
+function setLabelMode(val) {
+  labelMode = val;
+  syncFilterUI();
+}
+
 document.getElementById("resetFiltersBtn").onclick = () => {
   domainFilter = "all";
   fieldFilter = "all";
@@ -2139,70 +2204,30 @@ document.getElementById("resetFiltersBtn").onclick = () => {
   colorBy = "field";
   labelMode = "auto";
   searchQuery = "";
-  document.getElementById("domainFilter").value = "all";
-  document.getElementById("fieldFilter").value = "all";
-  document.getElementById("stackOrder").value = "branch";
-  document.getElementById("viewMode").value = "buildings";
-  document.getElementById("colorBy").value = "field";
-  document.getElementById("labelMode").value = "auto";
   document.getElementById("searchInput").value = "";
-  syncFloorControlsVisibility();
   clearPin();
-  populateFieldSelect();
-  populateFloorSelect();
-  renderLegend();
+  syncFilterUI();
   computePositions();
   updateSearchUI();
   fitCamera(false);
   renderTopicList();
 };
 
-document.getElementById("viewMode").onchange = (e) => {
-  viewMode = e.target.value;
-  syncFloorControlsVisibility();
-  computePositions();
-  fitCamera(false);
-  renderTopicList();
-};
-document.getElementById("domainFilter").onchange = (e) => {
-  domainFilter = e.target.value;
-  if (selectedId && NODE_MAP[selectedId] && domainFilter !== "all" && NODE_MAP[selectedId].domain !== domainFilter) {
-    selectNode(null);
-  }
-  populateFieldSelect();
-  populateFloorSelect();
-  computePositions();
-  updateSearchUI();
-  fitCamera(false);
-  renderTopicList();
-};
-document.getElementById("fieldFilter").onchange = (e) => {
-  fieldFilter = e.target.value;
-  populateFloorSelect();
-  updateSearchUI();
-  fitCamera(false);
-  renderTopicList();
-};
-document.getElementById("floorSelect").onchange = (e) => {
-  floorFilter = e.target.value;
-  fitCamera(false);
-  renderTopicList();
-};
-document.getElementById("stackOrder").onchange = (e) => {
-  stackOrder = e.target.value;
-  populateFloorSelect();
-  computePositions();
-  if (selectedId) selectNode(selectedId);
-  else renderTopicList();
-};
-document.getElementById("colorBy").onchange = (e) => {
-  colorBy = e.target.value;
-  renderLegend();
-  renderTopicList();
-};
-document.getElementById("labelMode").onchange = (e) => {
-  labelMode = e.target.value;
-};
+document.querySelectorAll("#domainChips [data-domain]").forEach(btn => {
+  btn.onclick = () => setDomainFilter(btn.dataset.domain);
+});
+document.querySelectorAll("#viewModeBox [data-view]").forEach(btn => {
+  btn.onclick = () => setViewMode(btn.dataset.view);
+});
+document.querySelectorAll("#stackOrderBox [data-stack]").forEach(btn => {
+  btn.onclick = () => setStackOrder(btn.dataset.stack);
+});
+document.querySelectorAll("#colorByBox [data-color]").forEach(btn => {
+  btn.onclick = () => setColorBy(btn.dataset.color);
+});
+document.querySelectorAll("#labelModeBox [data-lbl]").forEach(btn => {
+  btn.onclick = () => setLabelMode(btn.dataset.lbl);
+});
 document.getElementById("searchInput").oninput = (e) => {
   searchQuery = e.target.value;
   updateSearchUI();
@@ -2397,9 +2422,7 @@ document.getElementById("filterSidebar").classList.toggle("closed", !filterOpen)
 document.getElementById("sidebarBtn").classList.toggle("active-btn", filterOpen);
 document.getElementById("topicPanel").classList.toggle("closed", !listOpen);
 document.getElementById("listBtn").classList.toggle("active-btn", listOpen);
-populateFieldSelect();
-populateFloorSelect();
-renderLegend();
+syncFilterUI();
 computePositions();
 resize();
 fitCamera();
