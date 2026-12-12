@@ -90,7 +90,8 @@
   }
   .pin-status-box.locked { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; font-weight: 600; }
 
-  #stage { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  #stage { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  #stageView { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
   #canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   #canvas:active { cursor: grabbing; }
   #hint {
@@ -173,31 +174,35 @@
   .tp-item .tp-known { font-size: 11px; color: #16a34a; font-weight: 700; }
 
   #drawer {
-    position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff;
-    border-top: 1px solid #cbd5e1; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 30;
-    box-shadow: 0 -4px 18px rgba(15,23,42,0.12);
-    display: none; flex-direction: column; gap: 8px;
-    max-height: 44vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    flex: 0 0 auto; width: 100%; background: #ffffff;
+    border-top: 1px solid #cbd5e1; padding: 7px 12px calc(7px + env(safe-area-inset-bottom, 0px)); z-index: 15;
+    box-shadow: 0 -2px 12px rgba(15,23,42,0.08);
+    display: none; flex-direction: column; gap: 5px;
+    max-height: 205px; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   #drawer.open { display: flex; }
-  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .drawer-title { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 700; flex-wrap: wrap; }
-  .drawer-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: #fff; }
-  .domain-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: #334155; }
+  #drawer.minimized .drawer-body { display: none; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .drawer-title { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; flex-wrap: wrap; min-width: 0; }
+  .drawer-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .drawer-actions button { height: 26px; padding: 0 8px; font-size: 11.5px; font-weight: 600; }
+  .drawer-body { display: flex; flex-direction: column; gap: 5px; }
+  .badge { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; color: #fff; }
+  .domain-tag { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: #e2e8f0; color: #334155; }
   .domain-tag.hld { background: #dbeafe; color: #1e40af; }
   .domain-tag.lld { background: #ccfbf1; color: #0f766e; }
   .guide-bar {
     font-size: 12px; color: #1e293b; background: #f8fafc; border-left: 3px solid #2563eb;
-    padding: 6px 10px; border-radius: 0 6px 6px 0; line-height: 1.4;
+    padding: 5px 9px; border-radius: 0 6px 6px 0; line-height: 1.38;
   }
-  .kw-box { font-size: 11.5px; color: #475569; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; display: inline-block; }
-  .nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .nav-col { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; }
-  .nav-col h4 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 5px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .drawer-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .kw-box { font-size: 11px; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 5px; display: inline-block; }
+  .drawer-links { display: flex; flex-direction: column; gap: 4px; }
+  .nav-row-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .nav-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; min-width: 54px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chip {
-    font-size: 11.5px; padding: 3px 8px; border-radius: 5px; background: #fff;
+    font-size: 11px; padding: 2px 7px; border-radius: 5px; background: #fff;
     border: 1px solid #cbd5e1; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
   }
   .chip:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
@@ -208,18 +213,18 @@
   .btn-close { background: #f1f5f9; font-weight: 700; }
 
   @media (max-width: 1020px) {
-    #filterSidebar { position: absolute; left: 0; top: 0; bottom: 0; width: min(295px, 88vw); }
-    #topicPanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(340px, 90vw); }
+    #filterSidebar { position: absolute; left: 0; top: 0; bottom: 0; width: min(295px, 88vw); z-index: 26; }
+    #topicPanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(340px, 90vw); z-index: 25; }
   }
   @media (max-width: 680px) {
     #topbar { padding: 6px 8px; gap: 5px; }
     .title { display: none; }
     .search-wrap { flex: 1 1 110px; min-width: 80px; }
-    .nav-grid { grid-template-columns: 1fr; }
-    #drawer { max-height: 48vh; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    #drawer { max-height: 36vh; padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)); }
     select, input[type="text"], button { height: 34px; font-size: 13px; }
+    .drawer-actions button { height: 28px; font-size: 11.5px; }
     input[type="text"] { font-size: 16px; } /* prevents iOS Safari auto-zoom */
-    .chip { padding: 5px 9px; font-size: 12px; }
+    .chip { padding: 3px 8px; font-size: 11.5px; }
     #hint { font-size: 10.5px; padding: 3px 8px; }
   }
 </style>
@@ -238,9 +243,7 @@
   </span>
 
   <div class="top-right">
-    <button id="topPinBtn" title="Pin selected topic & lock to center">Pin Center</button>
-    <button id="resetBtn" title="Fit map cleanly in view">Fit</button>
-    <button id="listBtn" class="active-btn" title="Toggle full Topics List & Counts">Topics: 304</button>
+    <button id="listBtn" class="active-btn" title="Toggle Topics Directory">Topics: 304</button>
   </div>
 </div>
 
@@ -310,93 +313,82 @@
           <button type="button" class="seg-btn" data-lbl="hover" title="Show names only on hover or click">On Hover</button>
           <button type="button" class="seg-btn" data-lbl="all" title="Show all visible topic names">All</button>
         </div>
-      </div>
-
-      <div class="fs-section">
-        <span class="fs-label">Focus & Drag</span>
-        <div id="pinStatusBox" class="pin-status-box">Double-click a sphere (or tap Pin) to spin around it.</div>
-        <div class="fs-row">
-          <button type="button" id="sidebarPinBtn">Pin Center</button>
-          <button type="button" id="sidebarUnpinBtn" style="flex:0 0 auto;">Unpin</button>
-        </div>
-        <div class="fs-row" style="margin-top:2px;">
-          <button type="button" id="sidebarRotateBtn" class="active-btn" title="Drag rotates camera">Drag: Spin</button>
-          <button type="button" id="sidebarPanBtn" title="Drag slides camera">Drag: Move</button>
-        </div>
-        <button type="button" id="resetFiltersBtn" style="margin-top:6px;width:100%;font-weight:600;">Reset All Filters</button>
+        <button type="button" id="resetFiltersBtn" style="margin-top:8px;width:100%;font-weight:600;height:30px;">Reset All Filters</button>
       </div>
     </div>
   </aside>
 
   <div id="stage">
-    <div id="hint">Drag: Rotate • Double-Click Ball: Pin & Lock Center • Right/2-Finger: Pan • Scroll/Pinch: Zoom</div>
-    <div id="pinBanner">
-      <span id="pinBannerText">Locked Center: Topic</span>
-      <button id="pinToggleLockBtn">Unlock</button>
-      <button id="pinClearBtn">✕ Unpin</button>
+    <div id="stageView">
+      <div id="hint">Drag: Rotate • Double-Click Ball: Pin Center • Right/2-Finger: Pan • Scroll/Pinch: Zoom</div>
+      <div id="pinBanner">
+        <span id="pinBannerText">Locked Center: Topic</span>
+        <button id="pinToggleLockBtn">Unlock</button>
+        <button id="pinClearBtn">✕ Unpin</button>
+      </div>
+      <canvas id="canvas"></canvas>
+      <div id="zoomControls">
+        <button id="touchModeBtn" title="Switch drag between Rotate and Pan">Rotate</button>
+        <button id="ziBtn" title="Zoom in">+</button>
+        <button id="zoBtn" title="Zoom out">−</button>
+        <button id="fitBtn" title="Fit to screen">⟲</button>
+      </div>
     </div>
-    <canvas id="canvas"></canvas>
-    <div id="zoomControls">
-      <button id="touchModeBtn" title="Switch 1-finger drag between Rotate and Pan">Rotate</button>
-      <button id="ziBtn" title="Zoom in">+</button>
-      <button id="zoBtn" title="Zoom out">−</button>
-      <button id="fitBtn" title="Fit to screen">⟲</button>
+
+    <div id="drawer">
+      <div class="drawer-head">
+        <div class="drawer-title">
+          <span id="dTitle">Topic</span>
+          <span id="dFieldBadge" class="badge">Field</span>
+          <span id="dDomain" class="domain-tag">HLD</span>
+          <span id="dFloorBadge" class="domain-tag">Floor 0</span>
+          <span id="dCat" class="badge">Theory</span>
+        </div>
+        <div class="drawer-actions">
+          <button id="dPinBtn" title="Pin topic & lock to center">Pin Center</button>
+          <button id="dKnownBtn" class="btn-known">Mark Known</button>
+          <button id="dMinBtn" class="btn-close" title="Collapse or expand card">▾</button>
+          <button id="dCloseBtn" class="btn-close" title="Close">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body">
+        <div class="guide-bar" id="dGuide"></div>
+        <div class="drawer-meta-row">
+          <span class="kw-box" id="dDesc"></span>
+          <span class="kw-box" id="dKeywords"></span>
+        </div>
+        <div class="drawer-links">
+          <div class="nav-row-strip" id="dBeforeRow">
+            <span class="nav-lbl">Before</span>
+            <div class="chips" id="dBefore"></div>
+          </div>
+          <div class="nav-row-strip" id="dAfterRow">
+            <span class="nav-lbl">After</span>
+            <div class="chips" id="dAfter"></div>
+          </div>
+          <div class="nav-row-strip" id="dBridgeRow">
+            <span class="nav-lbl">Bridges</span>
+            <div class="chips" id="dBridge"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <aside id="topicPanel" aria-label="Topics Directory">
     <div class="tp-head">
       <div class="tp-title-row">
-        <h3 id="tpTitle">Topics Directory (304)</h3>
+        <h3 id="tpTitle">Topics (304)</h3>
         <button id="tpCloseBtn" class="btn-close" title="Hide Topics List">✕</button>
       </div>
-      <div class="tp-stats" id="tpStats"></div>
       <div class="tp-tabs">
         <button id="tabFloor" class="active">By Floor</button>
-        <button id="tabField">By Field (8)</button>
+        <button id="tabField">By Area (8)</button>
         <button id="tabSection">By Branch</button>
       </div>
     </div>
     <div class="tp-body" id="tpBody"></div>
   </aside>
-</div>
-
-<div id="drawer">
-  <div class="drawer-head">
-    <div class="drawer-title">
-      <span id="dTitle">Topic</span>
-      <span id="dFieldBadge" class="badge">Field</span>
-      <span id="dDomain" class="domain-tag">HLD</span>
-      <span id="dFloorBadge" class="domain-tag">Floor 0</span>
-      <span id="dCat" class="badge">Theory</span>
-    </div>
-    <div class="drawer-actions">
-      <button id="dPinBtn" title="Pin topic & lock to center">Pin Center</button>
-      <button id="dPrevBtn" title="Jump to previous topic">← Before</button>
-      <button id="dNextBtn" title="Jump to next topic">After →</button>
-      <button id="dKnownBtn" class="btn-known">Mark Known</button>
-      <button id="dCloseBtn" class="btn-close">✕</button>
-    </div>
-  </div>
-  <div class="guide-bar" id="dGuide"></div>
-  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-    <span class="kw-box" id="dDesc"></span>
-    <span class="kw-box" id="dKeywords"></span>
-  </div>
-  <div class="nav-grid">
-    <div class="nav-col">
-      <h4>Before (Prereqs)</h4>
-      <div class="chips" id="dBefore"></div>
-    </div>
-    <div class="nav-col">
-      <h4>After (Next)</h4>
-      <div class="chips" id="dAfter"></div>
-    </div>
-    <div class="nav-col">
-      <h4>Bridges (HLD ⇄ LLD)</h4>
-      <div class="chips" id="dBridge"></div>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -1260,15 +1252,15 @@ function getVisibilityState() {
   return { activeSet, neighborFloors };
 }
 
-const stage = document.getElementById("stage");
+const stageView = document.getElementById("stageView");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 let stageW = 800, stageH = 600;
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
-  stageW = stage.clientWidth || window.innerWidth;
-  stageH = stage.clientHeight || window.innerHeight;
+  stageW = stageView.clientWidth || window.innerWidth;
+  stageH = stageView.clientHeight || window.innerHeight;
   canvas.width = stageW * dpr;
   canvas.height = stageH * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1729,43 +1721,17 @@ const drawer = document.getElementById("drawer");
 function renderTopicList() {
   const listBtn = document.getElementById("listBtn");
   const tpTitle = document.getElementById("tpTitle");
-  const tpStats = document.getElementById("tpStats");
   const tpBody = document.getElementById("tpBody");
 
   const q = searchQuery.trim().toLowerCase();
   const domainNodes = NODES.filter(n => domainFilter === "all" || n.domain === domainFilter);
   const fieldNodes = domainNodes.filter(n => fieldFilter === "all" || getNodeField(n) === fieldFilter);
   const filteredNodes = fieldNodes.filter(n => !q || n.label.toLowerCase().includes(q) || n.kw.toLowerCase().includes(q) || n.sec.toLowerCase().includes(q) || getNodeBranch(n).toLowerCase().includes(q) || FIELDS[getNodeField(n)].label.toLowerCase().includes(q));
-  const hldTotal = NODES.filter(n => n.domain === "HLD").length;
-  const lldTotal = NODES.filter(n => n.domain === "LLD").length;
 
   listBtn.textContent = filteredNodes.length === NODES.length
     ? `Topics: ${NODES.length}`
     : `Topics: ${filteredNodes.length}/${NODES.length}`;
   tpTitle.textContent = `Topics (${filteredNodes.length} / ${NODES.length} · ${knownSet.size} known)`;
-
-  const fieldCounts = {};
-  Object.keys(FIELDS).forEach(k => fieldCounts[k] = 0);
-  domainNodes.forEach(n => { fieldCounts[getNodeField(n)]++; });
-
-  tpStats.innerHTML = `
-    <span class="stat-pill ${domainFilter === "all" ? "active" : ""}" data-dom="all">Both (${NODES.length})</span>
-    <span class="stat-pill ${domainFilter === "HLD" ? "active" : ""}" data-dom="HLD">HLD (${hldTotal})</span>
-    <span class="stat-pill ${domainFilter === "LLD" ? "active" : ""}" data-dom="LLD">LLD (${lldTotal})</span>
-    ${Object.entries(FIELDS).map(([k, info]) => {
-      const act = fieldFilter === k;
-      return `<span class="stat-pill ${act ? "active" : ""}" data-fld="${k}" style="${act ? "" : `background:${info.color}18;color:${info.color};border-color:${info.color}44;`}">${info.label.split(" ")[0]}: ${fieldCounts[k]}</span>`;
-    }).join("")}
-  `;
-  tpStats.querySelectorAll("[data-dom]").forEach(el => {
-    el.onclick = () => setDomainFilter(el.dataset.dom);
-  });
-  tpStats.querySelectorAll("[data-fld]").forEach(el => {
-    el.onclick = () => {
-      const fKey = el.dataset.fld;
-      setFieldFilter(fieldFilter === fKey ? "all" : fKey);
-    };
-  });
 
   document.getElementById("tabFloor").classList.toggle("active", listGroupBy === "floor");
   document.getElementById("tabField").classList.toggle("active", listGroupBy === "field");
@@ -1812,36 +1778,11 @@ function renderTopicList() {
     if (q || isIsoFloor || isIsoField || idx === 0) det.open = true;
 
     const sum = document.createElement("summary");
-    let focusBtnHtml = "";
-    if (grp.floorIdx !== null) {
-      focusBtnHtml = `<button type="button" class="tp-focus-btn" data-iso="${grp.floorIdx}">${isIsoFloor ? "All Floors" : "Only F" + grp.floorIdx}</button>`;
-    } else if (grp.fieldKey !== null) {
-      focusBtnHtml = `<button type="button" class="tp-focus-btn" data-isofld="${grp.fieldKey}">${isIsoField ? "All Fields" : "Only Field"}</button>`;
-    }
     const dotHtml = grp.color ? `<span class="dot" style="background:${grp.color};flex:0 0 auto;margin-right:2px;"></span>` : "";
     sum.innerHTML = `
       ${dotHtml}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${grp.title}</span>
-      <span class="tp-g-right">${focusBtnHtml}<span class="tp-count-badge">${grp.items.length}</span></span>
+      <span class="tp-g-right"><span class="tp-count-badge">${grp.items.length}</span></span>
     `;
-    const isoBtn = sum.querySelector("[data-iso]");
-    if (isoBtn) {
-      isoBtn.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (viewMode !== "buildings") {
-          setViewMode("buildings", false);
-        }
-        setFloorFilter(isIsoFloor ? "all" : String(grp.floorIdx));
-      };
-    }
-    const isoFldBtn = sum.querySelector("[data-isofld]");
-    if (isoFldBtn) {
-      isoFldBtn.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setFieldFilter(isIsoField ? "all" : grp.fieldKey);
-      };
-    }
 
     const listDiv = document.createElement("div");
     listDiv.className = "tp-items";
@@ -1875,14 +1816,7 @@ function updatePinUI() {
   const banner = document.getElementById("pinBanner");
   const bannerText = document.getElementById("pinBannerText");
   const toggleLockBtn = document.getElementById("pinToggleLockBtn");
-  const topPinBtn = document.getElementById("topPinBtn");
-  const sidebarPinBtn = document.getElementById("sidebarPinBtn");
-  const sidebarUnpinBtn = document.getElementById("sidebarUnpinBtn");
-  const pinBox = document.getElementById("pinStatusBox");
   const dPinBtn = document.getElementById("dPinBtn");
-
-  const pinTargetId = pivotId || selectedId;
-  const pinNode = pinTargetId ? NODE_MAP[pinTargetId] : null;
   const pinnedNode = pivotId ? NODE_MAP[pivotId] : null;
 
   if (pinnedNode) {
@@ -1894,28 +1828,6 @@ function updatePinUI() {
     toggleLockBtn.classList.toggle("pin-active", pivotLocked);
   } else {
     banner.classList.remove("show");
-  }
-
-  topPinBtn.classList.toggle("pin-active", pivotLocked);
-  topPinBtn.disabled = !pinNode;
-  topPinBtn.style.opacity = pinNode ? "1" : "0.55";
-  topPinBtn.textContent = pivotLocked && pinnedNode ? `Unlock: ${pinnedNode.label.slice(0, 14)}${pinnedNode.label.length > 14 ? "…" : ""}` : "Pin Center";
-
-  sidebarPinBtn.disabled = !pinNode;
-  sidebarPinBtn.style.opacity = pinNode ? "1" : "0.55";
-  sidebarPinBtn.classList.toggle("pin-active", pivotLocked);
-  sidebarPinBtn.textContent = pivotLocked ? "Unlock" : (pinnedNode ? "Lock Center" : "Pin & Lock");
-
-  sidebarUnpinBtn.disabled = !pivotId;
-  sidebarUnpinBtn.style.opacity = pivotId ? "1" : "0.45";
-
-  pinBox.classList.toggle("locked", pivotLocked && !!pinnedNode);
-  if (pivotLocked && pinnedNode) {
-    pinBox.textContent = `Locked: ${pinnedNode.label} (drag orbits around it)`;
-  } else if (pinnedNode) {
-    pinBox.textContent = `Pinned: ${pinnedNode.label} (free pan active)`;
-  } else {
-    pinBox.textContent = "Select or double-click a topic to lock center.";
   }
 
   if (selectedId && NODE_MAP[selectedId]) {
@@ -1968,8 +1880,6 @@ function setDragMode(mode) {
   const btn = document.getElementById("touchModeBtn");
   btn.textContent = mode === "pan" ? "Pan" : "Rotate";
   btn.classList.toggle("active-btn", mode === "pan");
-  document.getElementById("sidebarRotateBtn").classList.toggle("active-btn", mode === "rotate");
-  document.getElementById("sidebarPanBtn").classList.toggle("active-btn", mode === "pan");
 }
 
 function focusTopic(id) {
@@ -2028,6 +1938,8 @@ function selectNode(id) {
   selectedId = id;
   if (!id || !NODE_MAP[id]) {
     drawer.classList.remove("open");
+    drawer.classList.remove("minimized");
+    resize();
     renderTopicList();
     updatePinUI();
     return;
@@ -2051,7 +1963,7 @@ function selectNode(id) {
   catEl.textContent = CAT_NAMES[n.cat];
   catEl.style.background = CAT_COLORS[n.cat];
 
-  document.getElementById("dDesc").textContent = `${n.sec} · ${diffNames[n.diff] || "Core"} · ${n.year}`;
+  document.getElementById("dDesc").textContent = `${diffNames[n.diff] || "Core"} · ${n.year}`;
   const kwEl = document.getElementById("dKeywords");
   if (n.kw) {
     kwEl.style.display = "inline-block";
@@ -2073,27 +1985,20 @@ function selectNode(id) {
   guideEl.appendChild(strong);
   guideEl.appendChild(document.createTextNode(guideMsg));
 
-  const prevBtn = document.getElementById("dPrevBtn");
-  const nextBtn = document.getElementById("dNextBtn");
-  prevBtn.disabled = validBefore.length === 0;
-  nextBtn.disabled = validAfter.length === 0;
-  prevBtn.style.opacity = validBefore.length ? "1" : "0.45";
-  nextBtn.style.opacity = validAfter.length ? "1" : "0.45";
-  prevBtn.onclick = () => { if (validBefore.length) focusTopic(validBefore[0]); };
-  nextBtn.onclick = () => { if (validAfter.length) focusTopic(validAfter[0]); };
-
   const kBtn = document.getElementById("dKnownBtn");
   const isK = knownSet.has(n.id);
   kBtn.textContent = isK ? "✓ Known" : "Mark Known";
   kBtn.classList.toggle("active", isK);
 
-  const renderChips = (elId, list, isBridgeList) => {
+  const renderChips = (rowId, elId, list, isBridgeList) => {
+    const row = document.getElementById(rowId);
     const el = document.getElementById(elId);
     el.innerHTML = "";
     if (!list.length) {
-      el.innerHTML = '<span style="font-size:12px;color:#94a3b8;">None</span>';
+      row.style.display = "none";
       return;
     }
+    row.style.display = "flex";
     list.forEach(tid => {
       const target = NODE_MAP[tid];
       if (!target) return;
@@ -2106,10 +2011,13 @@ function selectNode(id) {
     });
   };
 
-  renderChips("dBefore", validBefore, false);
-  renderChips("dAfter", validAfter, false);
-  renderChips("dBridge", validBridge, true);
+  renderChips("dBeforeRow", "dBefore", validBefore, false);
+  renderChips("dAfterRow", "dAfter", validAfter, false);
+  renderChips("dBridgeRow", "dBridge", validBridge, true);
+  drawer.classList.remove("minimized");
+  document.getElementById("dMinBtn").textContent = "▾";
   drawer.classList.add("open");
+  resize();
   renderTopicList();
   updatePinUI();
 }
@@ -2126,6 +2034,11 @@ document.getElementById("dKnownBtn").onclick = () => {
   localStorage.setItem("sd_known_v6", JSON.stringify([...knownSet]));
   selectNode(selectedId);
 };
+document.getElementById("dMinBtn").onclick = () => {
+  const min = drawer.classList.toggle("minimized");
+  document.getElementById("dMinBtn").textContent = min ? "▴" : "▾";
+  resize();
+};
 document.getElementById("dCloseBtn").onclick = () => selectNode(null);
 
 // Controls
@@ -2137,14 +2050,9 @@ document.getElementById("tabFloor").onclick = () => { listGroupBy = "floor"; ren
 document.getElementById("tabField").onclick = () => { listGroupBy = "field"; renderTopicList(); };
 document.getElementById("tabSection").onclick = () => { listGroupBy = "section"; renderTopicList(); };
 
-document.getElementById("topPinBtn").onclick = () => togglePivotLock(selectedId || pivotId);
-document.getElementById("sidebarPinBtn").onclick = () => togglePivotLock(selectedId || pivotId);
-document.getElementById("sidebarUnpinBtn").onclick = clearPin;
 document.getElementById("pinToggleLockBtn").onclick = () => togglePivotLock(pivotId || selectedId);
 document.getElementById("pinClearBtn").onclick = clearPin;
 
-document.getElementById("sidebarRotateBtn").onclick = () => setDragMode("rotate");
-document.getElementById("sidebarPanBtn").onclick = () => setDragMode("pan");
 document.getElementById("touchModeBtn").onclick = () => setDragMode(touchDragMode === "rotate" ? "pan" : "rotate");
 
 function setViewMode(val, refit = true) {
@@ -2250,7 +2158,6 @@ document.getElementById("searchInput").addEventListener("keydown", (e) => {
     focusTopic(target.id);
   }
 });
-document.getElementById("resetBtn").onclick = () => fitCamera(false);
 document.getElementById("fitBtn").onclick = () => fitCamera(false);
 document.getElementById("ziBtn").onclick = () => { zoom = Math.min(4, zoom * 1.22); };
 document.getElementById("zoBtn").onclick = () => { zoom = Math.max(0.08, zoom / 1.22); };
