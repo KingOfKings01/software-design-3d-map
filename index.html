@@ -233,12 +233,6 @@
 
       <div class="fs-section">
         <span class="fs-label">Map Layout</span>
-        <span class="fs-sub">Shape</span>
-        <div class="seg-group" id="viewModeBox">
-          <button type="button" class="seg-btn on" data-view="buildings" title="Arrange topics into 11 floor levels">Buildings</button>
-          <button type="button" class="seg-btn" data-view="tree" title="Show natural 3D branch clusters">Branch Trees</button>
-        </div>
-
         <div id="stackOrderRow">
           <span class="fs-sub" style="display:block;margin-bottom:5px;">Group Floors By</span>
           <div class="seg-group" id="stackOrderBox">
@@ -928,7 +922,6 @@ let selectedId = null;
 let hoverId = null;
 let pivotId = null;
 let pivotLocked = false;
-let viewMode = "buildings";
 let domainFilter = "all";
 let fieldFilter = "all";
 let floorFilter = "all";
@@ -984,45 +977,13 @@ function getYShift(isolatedFloor) {
 }
 
 // Twin Buildings & Branches 3D layout
-let SECTIONS = [], BRANCH_HEADERS = [], BUILDING_CENTERS = { HLD: -980, LLD: 980 };
+let BRANCH_HEADERS = [], BUILDING_CENTERS = { HLD: -980, LLD: 980 };
 let FLOOR_HW = 540, FLOOR_HD = 360;
 const FLOOR_GAP = 290;
 
-function fib(i, m) {
-  const yy = 1 - 2 * (i + 0.5) / m, r = Math.sqrt(1 - yy * yy), th = i * 2.399963;
-  return [Math.cos(th) * r, yy, Math.sin(th) * r];
-}
-
 function computePositions() {
-  SECTIONS = [];
   BRANCH_HEADERS = [];
   const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
-
-  if (viewMode === "tree") {
-    activeDoms.forEach(dom => {
-      const list = NODES.filter(n => n.domain === dom);
-      const dir = dom === "HLD" ? -1 : 1;
-      const xB = activeDoms.length === 1 ? 0 : dir * 1500;
-      BUILDING_CENTERS[dom] = xB;
-      const secs = [...new Set(list.map(n => n.sec))];
-      const CR = 260 + 65 * secs.length;
-      secs.forEach((s, si) => {
-        const c = fib(si, secs.length);
-        const cx = xB + c[0] * CR, cy = c[1] * CR, cz = c[2] * CR;
-        const mem = list.filter(n => n.sec === s && n.id !== "hld" && n.id !== "lld")
-          .sort((a, b) => a.diff - b.diff || a.label.localeCompare(b.label));
-        const R = 52 * Math.cbrt(mem.length) + 60;
-        mem.forEach((n, k) => {
-          const p = fib(k, mem.length);
-          n.x = cx + p[0] * R; n.y = cy + p[1] * R; n.z = cz + p[2] * R;
-        });
-        SECTIONS.push({ name: s, dom, x: cx, y: cy - R - 26, z: cz });
-      });
-      const root = list.find(n => n.id === dom.toLowerCase());
-      if (root) { root.x = xB; root.y = 0; root.z = 0; }
-    });
-    return;
-  }
 
   // Twin Buildings Mode (HLD Left Building + LLD Right Building, split by Floors & Branches)
   const BLDG_OFFSET = activeDoms.length === 1 ? 0 : 980;
@@ -1111,11 +1072,9 @@ function syncFilterUI() {
     else if (d === "HLD") b.textContent = `System · HLD (${hldTotal})`;
     else if (d === "LLD") b.textContent = `Code · LLD (${lldTotal})`;
   });
-  document.querySelectorAll("#viewModeBox [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === viewMode));
   document.querySelectorAll("#stackOrderBox [data-stack]").forEach(b => b.classList.toggle("on", b.dataset.stack === stackOrder));
   document.querySelectorAll("#colorByBox [data-color]").forEach(b => b.classList.toggle("on", b.dataset.color === colorBy));
   document.querySelectorAll("#labelModeBox [data-lbl]").forEach(b => b.classList.toggle("on", b.dataset.lbl === labelMode));
-  syncFloorControlsVisibility();
   populateFieldSelect();
   populateFloorSelect();
   renderLegend();
@@ -1191,11 +1150,6 @@ function populateFloorSelect() {
   });
 }
 
-function syncFloorControlsVisibility() {
-  const show = viewMode === "buildings" ? "block" : "none";
-  document.getElementById("floorSelectRow").style.display = show;
-  document.getElementById("stackOrderRow").style.display = show;
-}
 const CAM_Z = 3600;
 function updateActivePivot(yShift) {
   if (pivotLocked && pivotId && NODE_MAP[pivotId]) {
@@ -1303,8 +1257,8 @@ function fitCamera(keepAngle) {
   _pivX = 0; _pivY = 0; _pivZ = 0;
   const w = stageW || 800, h = stageH || 600;
   const { activeSet } = getVisibilityState();
-  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+  const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
+  const yShift = getYShift(isolatedFloor);
 
   const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
   const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
@@ -1328,20 +1282,18 @@ function fitCamera(keepAngle) {
     considerPoint(n.x, n.y + yShift, n.z);
   });
 
-  if (viewMode === "buildings") {
-    const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
-    activeDoms.forEach(dom => {
-      const cx = BUILDING_CENTERS[dom];
-      for (let f = 0; f < FLOOR_COUNT; f++) {
-        if (isolatedFloor !== null && f !== isolatedFloor) continue;
-        const y = ((FLOOR_COUNT - 1) / 2 - f) * FLOOR_GAP + yShift + 16;
-        considerPoint(cx - FLOOR_HW, y, -FLOOR_HD);
-        considerPoint(cx + FLOOR_HW, y, -FLOOR_HD);
-        considerPoint(cx + FLOOR_HW, y, FLOOR_HD);
-        considerPoint(cx - FLOOR_HW, y, FLOOR_HD);
-      }
-    });
-  }
+  const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
+  activeDoms.forEach(dom => {
+    const cx = BUILDING_CENTERS[dom];
+    for (let f = 0; f < FLOOR_COUNT; f++) {
+      if (isolatedFloor !== null && f !== isolatedFloor) continue;
+      const y = ((FLOOR_COUNT - 1) / 2 - f) * FLOOR_GAP + yShift + 16;
+      considerPoint(cx - FLOOR_HW, y, -FLOOR_HD);
+      considerPoint(cx + FLOOR_HW, y, -FLOOR_HD);
+      considerPoint(cx + FLOOR_HW, y, FLOOR_HD);
+      considerPoint(cx - FLOOR_HW, y, FLOOR_HD);
+    }
+  });
 
   if (count === 0) {
     zoom = 0.4;
@@ -1464,39 +1416,37 @@ function render() {
   ctx.clearRect(0, 0, w, h);
 
   const { activeSet, neighborFloors } = getVisibilityState();
-  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+  const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
+  const yShift = getYShift(isolatedFloor);
   updateActivePivot(yShift);
 
   // Draw Twin Buildings (HLD Left, LLD Right)
-  if (viewMode === "buildings") {
-    const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
-    activeDoms.forEach(dom => {
-      if (isolatedFloor === null) drawBuildingPillars(dom, w, h, yShift);
-      for (let f = 0; f < FLOOR_COUNT; f++) {
-        const hasNodes = NODES.some(n => n.domain === dom && getNodeFloor(n) === f);
-        if (!hasNodes) continue;
-        if (isolatedFloor === null || f === isolatedFloor) {
-          drawBuildingFloorSlab(dom, f, w, h, "normal", yShift);
-        } else if (selectedId && neighborFloors.has(f)) {
-          drawBuildingFloorSlab(dom, f, w, h, "ghost", yShift);
-        }
+  const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
+  activeDoms.forEach(dom => {
+    if (isolatedFloor === null) drawBuildingPillars(dom, w, h, yShift);
+    for (let f = 0; f < FLOOR_COUNT; f++) {
+      const hasNodes = NODES.some(n => n.domain === dom && getNodeFloor(n) === f);
+      if (!hasNodes) continue;
+      if (isolatedFloor === null || f === isolatedFloor) {
+        drawBuildingFloorSlab(dom, f, w, h, "normal", yShift);
+      } else if (selectedId && neighborFloors.has(f)) {
+        drawBuildingFloorSlab(dom, f, w, h, "ghost", yShift);
       }
-    });
-
-    // Subtle Branch Wing labels when zoomed in or isolated on a floor
-    if (isolatedFloor !== null || zoom > 0.34) {
-      ctx.save();
-      ctx.font = "700 10.5px sans-serif";
-      ctx.textAlign = "center";
-      BRANCH_HEADERS.forEach(bh => {
-        if (isolatedFloor !== null && bh.floor !== isolatedFloor) return;
-        const p = project(bh.x, bh.y + yShift, bh.z, w, h);
-        ctx.fillStyle = bh.dom === "HLD" ? "rgba(30, 64, 175, 0.72)" : "rgba(15, 118, 110, 0.74)";
-        ctx.fillText("▸ " + bh.name.toUpperCase(), p.sx, p.sy);
-      });
-      ctx.restore();
     }
+  });
+
+  // Subtle Branch Wing labels when zoomed in or isolated on a floor
+  if (isolatedFloor !== null || zoom > 0.34) {
+    ctx.save();
+    ctx.font = "700 10.5px sans-serif";
+    ctx.textAlign = "center";
+    BRANCH_HEADERS.forEach(bh => {
+      if (isolatedFloor !== null && bh.floor !== isolatedFloor) return;
+      const p = project(bh.x, bh.y + yShift, bh.z, w, h);
+      ctx.fillStyle = bh.dom === "HLD" ? "rgba(30, 64, 175, 0.72)" : "rgba(15, 118, 110, 0.74)";
+      ctx.fillText("▸ " + bh.name.toUpperCase(), p.sx, p.sy);
+    });
+    ctx.restore();
   }
 
   // Project all nodes
@@ -1563,16 +1513,6 @@ function render() {
       ctx.restore();
     }
   });
-
-  if (viewMode === "tree" && !selectedId) {
-    ctx.save(); ctx.font = "700 12.5px sans-serif"; ctx.textAlign = "center";
-    SECTIONS.forEach(s => {
-      const p = project(s.x, s.y, s.z, w, h);
-      ctx.fillStyle = s.dom === "HLD" ? "rgba(30,64,175,0.78)" : "rgba(15,118,110,0.82)";
-      ctx.fillText(s.name.toUpperCase(), p.sx, p.sy);
-    });
-    ctx.restore();
-  }
 
   // Painter's sort back-to-front
   projected.sort((a, b) => b.z - a.z);
@@ -1759,7 +1699,7 @@ function pinAndLockTopic(id) {
   pivotLocked = true;
   panX = 0;
   panY = 0;
-  zoom = Math.max(zoom, viewMode === "buildings" ? 0.56 : 0.48);
+  zoom = Math.max(zoom, 0.56);
   updatePinUI();
 }
 
@@ -1772,8 +1712,8 @@ function togglePivotLock(targetId) {
     panY = 0;
     _pivX = 0; _pivY = 0; _pivZ = 0;
     if (pv) {
-      const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-      const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+      const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
+      const yShift = getYShift(isolatedFloor);
       const pAfter = project(pv.x, pv.y + yShift, pv.z, stageW, stageH);
       panX = stageW / 2 - pAfter.sx;
       panY = stageH / 2 - pAfter.sy;
@@ -1806,7 +1746,7 @@ function focusTopic(id) {
   if (fieldFilter !== "all" && getNodeField(target) !== fieldFilter) {
     setFieldFilter("all", false);
   }
-  if (viewMode === "buildings" && floorFilter !== "all") {
+  if (floorFilter !== "all") {
     const tf = String(getNodeFloor(target));
     if (floorFilter !== tf) {
       floorFilter = tf;
@@ -1817,14 +1757,14 @@ function focusTopic(id) {
     }
   }
   selectNode(target.id);
-  zoom = Math.max(zoom, viewMode === "buildings" ? 0.56 : 0.48);
+  zoom = Math.max(zoom, 0.56);
   if (pivotLocked) {
     pivotId = target.id;
     panX = 0;
     panY = 0;
   } else {
-    const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-    const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+    const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
+    const yShift = getYShift(isolatedFloor);
     updateActivePivot(yShift);
     const p = project(target.x, target.y + yShift, target.z, stageW, stageH);
     panX += stageW / 2 - p.sx;
@@ -1957,13 +1897,6 @@ document.getElementById("pinClearBtn").onclick = clearPin;
 
 document.getElementById("touchModeBtn").onclick = () => setDragMode(touchDragMode === "rotate" ? "pan" : "rotate");
 
-function setViewMode(val, refit = true) {
-  viewMode = val;
-  syncFilterUI();
-  computePositions();
-  if (refit) fitCamera(false);
-  renderTopicList();
-}
 function setDomainFilter(val, refit = true) {
   domainFilter = val;
   if (selectedId && NODE_MAP[selectedId] && domainFilter !== "all" && NODE_MAP[selectedId].domain !== domainFilter) {
@@ -2010,7 +1943,6 @@ document.getElementById("resetFiltersBtn").onclick = () => {
   fieldFilter = "all";
   floorFilter = "all";
   stackOrder = "branch";
-  viewMode = "buildings";
   colorBy = "field";
   labelMode = "auto";
   searchQuery = "";
@@ -2025,9 +1957,6 @@ document.getElementById("resetFiltersBtn").onclick = () => {
 
 document.querySelectorAll("#domainChips [data-domain]").forEach(btn => {
   btn.onclick = () => setDomainFilter(btn.dataset.domain);
-});
-document.querySelectorAll("#viewModeBox [data-view]").forEach(btn => {
-  btn.onclick = () => setViewMode(btn.dataset.view);
 });
 document.querySelectorAll("#stackOrderBox [data-stack]").forEach(btn => {
   btn.onclick = () => setStackOrder(btn.dataset.stack);
@@ -2070,8 +1999,8 @@ function findNodeAt(clientX, clientY, isTouch) {
   const mx = clientX - rect.left;
   const my = clientY - rect.top;
   const { activeSet } = getVisibilityState();
-  const isolatedFloor = (viewMode === "buildings" && floorFilter !== "all") ? parseInt(floorFilter, 10) : null;
-  const yShift = viewMode === "buildings" ? getYShift(isolatedFloor) : 0;
+  const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
+  const yShift = getYShift(isolatedFloor);
   updateActivePivot(yShift);
 
   let hit = null, bestZ = Infinity;
