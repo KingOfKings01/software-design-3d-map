@@ -77,11 +77,16 @@
   .f-pill:hover { background: #f8fafc; border-color: #94a3b8; }
   .f-pill.on { background: #0f172a; color: #fff; border-color: #0f172a; }
   .f-pill .dot { margin-right: 0; flex: 0 0 auto; }
-  .floor-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .floor-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .floor-pill {
-    height: 27px; padding: 0; font-size: 11.5px; font-weight: 700; border-radius: 6px;
-    border: 1px solid #cbd5e1; background: #fff; color: #334155; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 36px; padding: 2px 3px; font-size: 11px; font-weight: 700; line-height: 1.1;
+    border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; text-align: center;
   }
+  .floor-pill .fl-cnt { font-size: 9.5px; font-weight: 600; color: #64748b; margin-top: 2px; }
+  .floor-pill.on .fl-cnt { color: rgba(255,255,255,0.9); }
+  .floor-pill.done-all { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+  .floor-pill.on.done-all { background: #15803d; border-color: #15803d; color: #fff; }
   .floor-pill:hover { background: #f1f5f9; border-color: #94a3b8; }
   .floor-pill.on { background: #2563eb; color: #fff; border-color: #2563eb; }
   #lldFloorChips .floor-pill.on { background: #0d9488; border-color: #0d9488; }
@@ -1155,25 +1160,43 @@ function renderLegend() {
   }
 }
 
-function formatFloorSummary(dom) {
+function getBuildingFloorStats(dom, filterByField = true) {
+  const counts = Array(FLOOR_COUNT).fill(0);
+  const done = Array(FLOOR_COUNT).fill(0);
+  NODES.forEach(n => {
+    if (n.domain !== dom) return;
+    if (filterByField && fieldFilter !== "all" && getNodeField(n) !== fieldFilter) return;
+    const f = getNodeFloor(n);
+    counts[f]++;
+    if (knownSet.has(n.id)) done[f]++;
+  });
+  return { counts, done };
+}
+
+function formatFloorSummary(dom, stats) {
   const s = selectedFloors[dom];
-  if (s.size === FLOOR_COUNT) return `All ${FLOOR_COUNT}`;
+  let selTot = 0, selDone = 0;
+  s.forEach(f => { selTot += stats.counts[f]; selDone += stats.done[f]; });
+  if (s.size === FLOOR_COUNT) return `All ${FLOOR_COUNT} · ${selDone}/${selTot}`;
   const sorted = [...s].sort((a, b) => a - b);
-  return sorted.length <= 4 ? sorted.map(f => "F" + f).join(", ") : `${sorted.length} floors`;
+  const tag = sorted.length <= 3 ? sorted.map(f => "F" + f).join(",") : `${sorted.length} fl`;
+  return `${tag} · ${selDone}/${selTot}`;
 }
 
 function populateFloorSelect() {
   const names = getFloorNames();
   const infoEl = document.getElementById("floorInfoText");
+  const statsMap = {
+    HLD: getBuildingFloorStats("HLD", true),
+    LLD: getBuildingFloorStats("LLD", true)
+  };
 
   const buildSummary = () => {
     const parts = [];
     ["HLD", "LLD"].forEach(dom => {
-      if (isDomainActive(dom)) parts.push(`${dom}: ${formatFloorSummary(dom)}`);
+      if (isDomainActive(dom)) parts.push(`${dom}: ${formatFloorSummary(dom, statsMap[dom])}`);
     });
-    return isAllFloorsMode()
-      ? `Showing all ${FLOOR_COUNT} floors (${parts.join(" · ")})`
-      : parts.join(" · ");
+    return parts.join("  |  ");
   };
   infoEl.textContent = buildSummary();
 
@@ -1181,33 +1204,32 @@ function populateFloorSelect() {
     const wrap = document.getElementById(wrapId);
     const activeDom = isDomainActive(dom);
     wrap.style.display = activeDom ? "block" : "none";
-    document.getElementById(infoId).textContent = formatFloorSummary(dom);
+    const { counts, done } = statsMap[dom];
+    document.getElementById(infoId).textContent = formatFloorSummary(dom, statsMap[dom]);
     if (!activeDom) return;
 
-    const counts = Array(FLOOR_COUNT).fill(0);
-    NODES.forEach(n => {
-      if (n.domain === dom && (fieldFilter === "all" || getNodeField(n) === fieldFilter)) {
-        counts[getNodeFloor(n)]++;
-      }
-    });
-
+    const totAll = counts.reduce((a, b) => a + b, 0);
+    const doneAll = done.reduce((a, b) => a + b, 0);
     const box = document.getElementById(chipsId);
     const s = selectedFloors[dom];
     const isAll = s.size === FLOOR_COUNT;
-    box.innerHTML = `<button type="button" class="floor-pill ${isAll ? "on" : ""}" data-fl="all" title="Show all ${dom} floors">All</button>` +
+    const allComplete = totAll > 0 && doneAll === totAll;
+
+    box.innerHTML = `<button type="button" class="floor-pill ${isAll ? "on" : ""} ${allComplete ? "done-all" : ""}" data-fl="all" title="Show all ${dom} floors (${doneAll}/${totAll} done)"><span>All</span><span class="fl-cnt">${doneAll}/${totAll}</span></button>` +
       names.map((nm, i) => {
         const shortTitle = nm.replace(/^Floor\s+(\d+):\s*/, "F$1 · ");
         const isOn = !isAll && s.has(i);
-        return `<button type="button" class="floor-pill ${isOn ? "on" : ""}" data-fl="${i}" title="${dom} ${shortTitle} (${counts[i]})" style="${counts[i] === 0 ? "opacity:0.42;" : ""}">${i}</button>`;
+        const flComplete = counts[i] > 0 && done[i] === counts[i];
+        return `<button type="button" class="floor-pill ${isOn ? "on" : ""} ${flComplete ? "done-all" : ""}" data-fl="${i}" title="${dom} ${shortTitle} — ${done[i]}/${counts[i]} done" style="${counts[i] === 0 ? "opacity:0.42;" : ""}"><span>${flComplete ? "✓" : ""}F${i}</span><span class="fl-cnt">${done[i]}/${counts[i]}</span></button>`;
       }).join("");
 
     box.querySelectorAll("[data-fl]").forEach(btn => {
       const fl = btn.dataset.fl;
       btn.onmouseenter = () => {
-        if (fl === "all") infoEl.textContent = `Show all ${dom} floors`;
+        if (fl === "all") infoEl.textContent = `${dom} All Floors — ${doneAll}/${totAll} done`;
         else {
           const idx = parseInt(fl, 10);
-          infoEl.textContent = `${dom} ${names[idx].replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} (${counts[idx]})`;
+          infoEl.textContent = `${dom} ${names[idx].replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} — ${done[idx]}/${counts[idx]} done`;
         }
       };
       btn.onmouseleave = () => { infoEl.textContent = buildSummary(); };
@@ -1400,10 +1422,12 @@ function drawBuildingFloorSlab(dom, fIdx, w, h, mode, yShift) {
   const lblPos = corners[3];
   const shortFloor = `F${fIdx}`;
   const fullName = getFloorNames()[fIdx] || shortFloor;
+  const fStats = getBuildingFloorStats(dom, true);
+  const fDone = fStats.done[fIdx], fTot = fStats.counts[fIdx];
   ctx.font = mode === "ghost" ? "italic 600 10.5px sans-serif" : "700 10.5px sans-serif";
   ctx.fillStyle = isHLD ? "#1e40af" : "#0f766e";
   if (mode === "ghost") ctx.globalAlpha = 0.72;
-  ctx.fillText(zoom > 0.32 ? `${dom} · ${fullName}` : `${dom} ${shortFloor}`, lblPos.sx + 8, lblPos.sy - 6);
+  ctx.fillText(zoom > 0.32 ? `${dom} · ${fullName} (${fDone}/${fTot})` : `${dom} ${shortFloor} (${fDone}/${fTot})`, lblPos.sx + 8, lblPos.sy - 6);
   ctx.restore();
 }
 
@@ -1430,7 +1454,10 @@ function drawBuildingPillars(dom, minF, maxF, w, h, yShift) {
 
   // Rooftop Building Title Banner
   const roof = project(cx, yTop - 95, 0, w, h);
-  const title = dom === "HLD" ? "HLD BUILDING (142 Topics)" : "LLD BUILDING (162 Topics)";
+  const bStats = getBuildingFloorStats(dom, false);
+  const bTot = bStats.counts.reduce((a, b) => a + b, 0);
+  const bDone = bStats.done.reduce((a, b) => a + b, 0);
+  const title = `${dom} BUILDING (${bDone}/${bTot} Done)`;
   ctx.font = "800 13px sans-serif";
   const tw = ctx.measureText(title).width + 18;
   ctx.fillStyle = dom === "HLD" ? "rgba(30, 64, 175, 0.92)" : "rgba(15, 118, 110, 0.92)";
@@ -1942,6 +1969,7 @@ document.getElementById("dKnownBtn").onclick = () => {
   if (knownSet.has(selectedId)) knownSet.delete(selectedId);
   else knownSet.add(selectedId);
   localStorage.setItem("sd_known_v6", JSON.stringify([...knownSet]));
+  populateFloorSelect();
   selectNode(selectedId);
 };
 document.getElementById("dMinBtn").onclick = () => {
