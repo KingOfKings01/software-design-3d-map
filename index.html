@@ -84,6 +84,7 @@
   }
   .floor-pill:hover { background: #f1f5f9; border-color: #94a3b8; }
   .floor-pill.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+  #lldFloorChips .floor-pill.on { background: #0d9488; border-color: #0d9488; }
   .pin-status-box {
     font-size: 11.5px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0;
     border-radius: 6px; padding: 6px 8px; line-height: 1.35;
@@ -223,11 +224,24 @@
 
       <div class="fs-section" id="floorSelectRow">
         <div class="fs-head-row">
-          <span class="fs-label">Pick a Floor</span>
-          <span class="fs-hint">Tap to focus</span>
+          <span class="fs-label">Floors (Multi-Select)</span>
+          <span class="fs-hint">Tap 1+ per building</span>
         </div>
-        <div class="floor-grid" id="floorChips"></div>
-        <div class="fs-hint" id="floorInfoText" style="font-weight:600;color:#1e40af;">Showing all 11 floors</div>
+        <div id="hldFloorWrap">
+          <div class="fs-head-row" style="margin-bottom:3px;">
+            <span class="fs-sub" style="color:#1e40af;margin:0;">HLD Floors</span>
+            <span class="fs-hint" id="hldFloorInfo">All 11</span>
+          </div>
+          <div class="floor-grid" id="hldFloorChips"></div>
+        </div>
+        <div id="lldFloorWrap" style="margin-top:4px;">
+          <div class="fs-head-row" style="margin-bottom:3px;">
+            <span class="fs-sub" style="color:#0f766e;margin:0;">LLD Floors</span>
+            <span class="fs-hint" id="lldFloorInfo">All 11</span>
+          </div>
+          <div class="floor-grid" id="lldFloorChips"></div>
+        </div>
+        <div class="fs-hint" id="floorInfoText" style="font-weight:600;color:#1e40af;">Showing all floors in both buildings</div>
       </div>
 
       <div class="fs-section">
@@ -923,7 +937,11 @@ let pivotId = null;
 let pivotLocked = false;
 let domainFilter = "all";
 let fieldFilter = "all";
-let floorFilter = "all";
+const ALL_FLOORS_ARR = Array.from({ length: FLOOR_COUNT }, (_, i) => i);
+const selectedFloors = {
+  HLD: new Set(ALL_FLOORS_ARR),
+  LLD: new Set(ALL_FLOORS_ARR)
+};
 let stackOrder = "branch";
 let colorBy = "field";
 let labelMode = "auto";
@@ -971,8 +989,30 @@ function getNodeBranch(node) {
   return node.sec;
 }
 
-function getYShift(isolatedFloor) {
-  return isolatedFloor !== null ? -((FLOOR_COUNT - 1) / 2 - isolatedFloor) * FLOOR_GAP : 0;
+function isDomainActive(dom) {
+  return domainFilter === "all" || domainFilter === dom;
+}
+
+function isFloorActive(dom, f) {
+  return isDomainActive(dom) && selectedFloors[dom].has(f);
+}
+
+function isAllFloorsMode() {
+  return ["HLD", "LLD"].every(dom => !isDomainActive(dom) || selectedFloors[dom].size === FLOOR_COUNT);
+}
+
+function getYShift() {
+  if (isAllFloorsMode()) return 0;
+  let minY = Infinity, maxY = -Infinity;
+  ["HLD", "LLD"].forEach(dom => {
+    if (!isDomainActive(dom)) return;
+    selectedFloors[dom].forEach(f => {
+      const y = ((FLOOR_COUNT - 1) / 2 - f) * FLOOR_GAP;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    });
+  });
+  return Number.isFinite(minY) ? -(minY + maxY) / 2 : 0;
 }
 
 // Twin Buildings & Branches 3D layout
@@ -1115,38 +1155,64 @@ function renderLegend() {
   }
 }
 
+function formatFloorSummary(dom) {
+  const s = selectedFloors[dom];
+  if (s.size === FLOOR_COUNT) return `All ${FLOOR_COUNT}`;
+  const sorted = [...s].sort((a, b) => a - b);
+  return sorted.length <= 4 ? sorted.map(f => "F" + f).join(", ") : `${sorted.length} floors`;
+}
+
 function populateFloorSelect() {
-  const box = document.getElementById("floorChips");
-  const infoEl = document.getElementById("floorInfoText");
   const names = getFloorNames();
-  const counts = Array(FLOOR_COUNT).fill(0);
-  NODES.forEach(n => {
-    if ((domainFilter === "all" || n.domain === domainFilter) && (fieldFilter === "all" || getNodeField(n) === fieldFilter)) {
-      counts[getNodeFloor(n)]++;
-    }
-  });
-  if (floorFilter !== "all" && (isNaN(parseInt(floorFilter, 10)) || parseInt(floorFilter, 10) < 0 || parseInt(floorFilter, 10) >= FLOOR_COUNT)) {
-    floorFilter = "all";
-  }
+  const infoEl = document.getElementById("floorInfoText");
 
-  const getDesc = (val) => {
-    if (val === "all") return `Showing all ${FLOOR_COUNT} floors`;
-    const i = parseInt(val, 10);
-    return `${names[i].replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} (${counts[i]})`;
+  const buildSummary = () => {
+    const parts = [];
+    ["HLD", "LLD"].forEach(dom => {
+      if (isDomainActive(dom)) parts.push(`${dom}: ${formatFloorSummary(dom)}`);
+    });
+    return isAllFloorsMode()
+      ? `Showing all ${FLOOR_COUNT} floors (${parts.join(" · ")})`
+      : parts.join(" · ");
   };
-  infoEl.textContent = getDesc(floorFilter);
+  infoEl.textContent = buildSummary();
 
-  box.innerHTML = `<button type="button" class="floor-pill ${floorFilter === "all" ? "on" : ""}" data-fl="all" title="Show all floors">All</button>` +
-    names.map((nm, i) => {
-      const shortTitle = nm.replace(/^Floor\s+(\d+):\s*/, "F$1 · ");
-      return `<button type="button" class="floor-pill ${floorFilter === String(i) ? "on" : ""}" data-fl="${i}" title="${shortTitle} (${counts[i]})" style="${counts[i] === 0 ? "opacity:0.45;" : ""}">${i}</button>`;
-    }).join("");
+  [["HLD", "hldFloorWrap", "hldFloorChips", "hldFloorInfo"], ["LLD", "lldFloorWrap", "lldFloorChips", "lldFloorInfo"]].forEach(([dom, wrapId, chipsId, infoId]) => {
+    const wrap = document.getElementById(wrapId);
+    const activeDom = isDomainActive(dom);
+    wrap.style.display = activeDom ? "block" : "none";
+    document.getElementById(infoId).textContent = formatFloorSummary(dom);
+    if (!activeDom) return;
 
-  box.querySelectorAll("[data-fl]").forEach(btn => {
-    const fl = btn.dataset.fl;
-    btn.onmouseenter = () => { infoEl.textContent = getDesc(fl); };
-    btn.onmouseleave = () => { infoEl.textContent = getDesc(floorFilter); };
-    btn.onclick = () => setFloorFilter(fl !== "all" && floorFilter === fl ? "all" : fl);
+    const counts = Array(FLOOR_COUNT).fill(0);
+    NODES.forEach(n => {
+      if (n.domain === dom && (fieldFilter === "all" || getNodeField(n) === fieldFilter)) {
+        counts[getNodeFloor(n)]++;
+      }
+    });
+
+    const box = document.getElementById(chipsId);
+    const s = selectedFloors[dom];
+    const isAll = s.size === FLOOR_COUNT;
+    box.innerHTML = `<button type="button" class="floor-pill ${isAll ? "on" : ""}" data-fl="all" title="Show all ${dom} floors">All</button>` +
+      names.map((nm, i) => {
+        const shortTitle = nm.replace(/^Floor\s+(\d+):\s*/, "F$1 · ");
+        const isOn = !isAll && s.has(i);
+        return `<button type="button" class="floor-pill ${isOn ? "on" : ""}" data-fl="${i}" title="${dom} ${shortTitle} (${counts[i]})" style="${counts[i] === 0 ? "opacity:0.42;" : ""}">${i}</button>`;
+      }).join("");
+
+    box.querySelectorAll("[data-fl]").forEach(btn => {
+      const fl = btn.dataset.fl;
+      btn.onmouseenter = () => {
+        if (fl === "all") infoEl.textContent = `Show all ${dom} floors`;
+        else {
+          const idx = parseInt(fl, 10);
+          infoEl.textContent = `${dom} ${names[idx].replace(/^Floor\s+(\d+):\s*/, "F$1 · ")} (${counts[idx]})`;
+        }
+      };
+      btn.onmouseleave = () => { infoEl.textContent = buildSummary(); };
+      btn.onclick = () => toggleBuildingFloor(dom, fl);
+    });
   });
 }
 
@@ -1184,23 +1250,24 @@ function project(x, y, z, w, h) {
   };
 }
 
-// Determine visible nodes & ghost floors when a floor is isolated
+// Determine visible nodes & ghost floors when subsets of floors are selected
 function getVisibilityState() {
   const activeSet = new Set();
-  const neighborFloors = new Set();
+  const neighborFloorKeys = new Set();
 
   if (selectedId && NODE_MAP[selectedId]) {
     activeSet.add(selectedId);
     const selNode = NODE_MAP[selectedId];
     [...selNode.before, ...selNode.after, ...selNode.bridge].forEach(id => {
-      if (NODE_MAP[id]) {
+      const nb = NODE_MAP[id];
+      if (nb) {
         activeSet.add(id);
-        neighborFloors.add(getNodeFloor(NODE_MAP[id]));
+        neighborFloorKeys.add(`${nb.domain}:${getNodeFloor(nb)}`);
       }
     });
   }
 
-  return { activeSet, neighborFloors };
+  return { activeSet, neighborFloorKeys };
 }
 
 const stageView = document.getElementById("stageView");
@@ -1222,25 +1289,18 @@ window.addEventListener("resize", () => {
 });
 resize();
 
-function isNodeVisible(n, isolatedFloor, activeSet) {
-  if (domainFilter !== "all") {
-    const isDirectBridgeTarget = selectedId && activeSet.has(n.id) && NODE_MAP[selectedId] && NODE_MAP[selectedId].domain !== n.domain;
-    if (n.domain !== domainFilter && !isDirectBridgeTarget) {
-      return { visible: false, floor: getNodeFloor(n), isCrossConnected: false };
-    }
-  }
-  if (fieldFilter !== "all") {
-    const isConnected = selectedId && activeSet.has(n.id);
-    if (getNodeField(n) !== fieldFilter && !isConnected) {
-      return { visible: false, floor: getNodeFloor(n), isCrossConnected: false };
-    }
-  }
+function isNodeVisible(n, activeSet) {
   const f = getNodeFloor(n);
-  const isIsolatedPrimary = isolatedFloor === null || f === isolatedFloor;
-  const isCrossConnected = (isolatedFloor !== null && selectedId && activeSet.has(n.id) && f !== isolatedFloor)
-    || (domainFilter !== "all" && n.domain !== domainFilter)
-    || (fieldFilter !== "all" && getNodeField(n) !== fieldFilter);
-  return { visible: isIsolatedPrimary || isCrossConnected, floor: f, isCrossConnected };
+  const domActive = isDomainActive(n.domain);
+  const floorActive = selectedFloors[n.domain].has(f);
+  const fieldActive = fieldFilter === "all" || getNodeField(n) === fieldFilter;
+  if (domActive && floorActive && fieldActive) {
+    return { visible: true, floor: f, isCrossConnected: false };
+  }
+  if (selectedId && activeSet.has(n.id)) {
+    return { visible: true, floor: f, isCrossConnected: true };
+  }
+  return { visible: false, floor: f, isCrossConnected: false };
 }
 
 function fitCamera(keepAngle) {
@@ -1257,8 +1317,7 @@ function fitCamera(keepAngle) {
   _pivX = 0; _pivY = 0; _pivZ = 0;
   const w = stageW || 800, h = stageH || 600;
   const { activeSet } = getVisibilityState();
-  const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
-  const yShift = getYShift(isolatedFloor);
+  const yShift = getYShift();
 
   const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
   const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
@@ -1276,7 +1335,7 @@ function fitCamera(keepAngle) {
 
   let count = 0;
   NODES.forEach(n => {
-    const vis = isNodeVisible(n, isolatedFloor, activeSet);
+    const vis = isNodeVisible(n, activeSet);
     if (!vis.visible) return;
     count++;
     considerPoint(n.x, n.y + yShift, n.z);
@@ -1286,7 +1345,7 @@ function fitCamera(keepAngle) {
   activeDoms.forEach(dom => {
     const cx = BUILDING_CENTERS[dom];
     for (let f = 0; f < FLOOR_COUNT; f++) {
-      if (isolatedFloor !== null && f !== isolatedFloor) continue;
+      if (!selectedFloors[dom].has(f)) continue;
       const y = ((FLOOR_COUNT - 1) / 2 - f) * FLOOR_GAP + yShift + 16;
       considerPoint(cx - FLOOR_HW, y, -FLOOR_HD);
       considerPoint(cx + FLOOR_HW, y, -FLOOR_HD);
@@ -1348,10 +1407,11 @@ function drawBuildingFloorSlab(dom, fIdx, w, h, mode, yShift) {
   ctx.restore();
 }
 
-function drawBuildingPillars(dom, w, h, yShift) {
+function drawBuildingPillars(dom, minF, maxF, w, h, yShift) {
+  if (minF >= maxF) return;
   const cx = BUILDING_CENTERS[dom];
-  const yBot = ((FLOOR_COUNT - 1) / 2 - 0) * FLOOR_GAP + yShift + 16;
-  const yTop = ((FLOOR_COUNT - 1) / 2 - (FLOOR_COUNT - 1)) * FLOOR_GAP + yShift + 16;
+  const yBot = ((FLOOR_COUNT - 1) / 2 - minF) * FLOOR_GAP + yShift + 16;
+  const yTop = ((FLOOR_COUNT - 1) / 2 - maxF) * FLOOR_GAP + yShift + 16;
   const pts = [
     [-FLOOR_HW, -FLOOR_HD], [FLOOR_HW, -FLOOR_HD],
     [FLOOR_HW, FLOOR_HD], [-FLOOR_HW, FLOOR_HD]
@@ -1415,33 +1475,40 @@ function render() {
   const w = stageW, h = stageH;
   ctx.clearRect(0, 0, w, h);
 
-  const { activeSet, neighborFloors } = getVisibilityState();
-  const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
-  const yShift = getYShift(isolatedFloor);
+  const { activeSet, neighborFloorKeys } = getVisibilityState();
+  const yShift = getYShift();
   updateActivePivot(yShift);
 
   // Draw Twin Buildings (HLD Left, LLD Right)
   const activeDoms = domainFilter === "all" ? ["HLD", "LLD"] : [domainFilter];
   activeDoms.forEach(dom => {
-    if (isolatedFloor === null) drawBuildingPillars(dom, w, h, yShift);
+    const activeFloorList = [];
     for (let f = 0; f < FLOOR_COUNT; f++) {
       const hasNodes = NODES.some(n => n.domain === dom && getNodeFloor(n) === f);
       if (!hasNodes) continue;
-      if (isolatedFloor === null || f === isolatedFloor) {
+      if (selectedFloors[dom].has(f)) activeFloorList.push(f);
+    }
+    if (activeFloorList.length >= 2) {
+      drawBuildingPillars(dom, activeFloorList[0], activeFloorList[activeFloorList.length - 1], w, h, yShift);
+    }
+    for (let f = 0; f < FLOOR_COUNT; f++) {
+      const hasNodes = NODES.some(n => n.domain === dom && getNodeFloor(n) === f);
+      if (!hasNodes) continue;
+      if (selectedFloors[dom].has(f)) {
         drawBuildingFloorSlab(dom, f, w, h, "normal", yShift);
-      } else if (selectedId && neighborFloors.has(f)) {
+      } else if (selectedId && neighborFloorKeys.has(`${dom}:${f}`)) {
         drawBuildingFloorSlab(dom, f, w, h, "ghost", yShift);
       }
     }
   });
 
-  // Subtle Branch Wing labels when zoomed in or isolated on a floor
-  if (isolatedFloor !== null || zoom > 0.34) {
+  // Subtle Branch Wing labels when zoomed in or focused on subset of floors
+  if (!isAllFloorsMode() || zoom > 0.34) {
     ctx.save();
     ctx.font = "700 10.5px sans-serif";
     ctx.textAlign = "center";
     BRANCH_HEADERS.forEach(bh => {
-      if (isolatedFloor !== null && bh.floor !== isolatedFloor) return;
+      if (!isFloorActive(bh.dom, bh.floor)) return;
       const p = project(bh.x, bh.y + yShift, bh.z, w, h);
       ctx.fillStyle = bh.dom === "HLD" ? "rgba(30, 64, 175, 0.72)" : "rgba(15, 118, 110, 0.74)";
       ctx.fillText("▸ " + bh.name.toUpperCase(), p.sx, p.sy);
@@ -1452,7 +1519,7 @@ function render() {
   // Project all nodes
   const projected = NODES.map(n => {
     const p = project(n.x, n.y + yShift, n.z, w, h);
-    const vis = isNodeVisible(n, isolatedFloor, activeSet);
+    const vis = isNodeVisible(n, activeSet);
     return { node: n, ...p, ...vis };
   });
 
@@ -1659,7 +1726,7 @@ function renderTopicList() {
   const el = document.getElementById("topicStats");
   if (!el) return;
   const visible = NODES.filter(n =>
-    (domainFilter === "all" || n.domain === domainFilter) &&
+    isFloorActive(n.domain, getNodeFloor(n)) &&
     (fieldFilter === "all" || getNodeField(n) === fieldFilter)
   ).length;
   el.textContent = visible === NODES.length
@@ -1712,8 +1779,7 @@ function togglePivotLock(targetId) {
     panY = 0;
     _pivX = 0; _pivY = 0; _pivZ = 0;
     if (pv) {
-      const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
-      const yShift = getYShift(isolatedFloor);
+      const yShift = getYShift();
       const pAfter = project(pv.x, pv.y + yShift, pv.z, stageW, stageH);
       panX = stageW / 2 - pAfter.sx;
       panY = stageH / 2 - pAfter.sy;
@@ -1746,15 +1812,13 @@ function focusTopic(id) {
   if (fieldFilter !== "all" && getNodeField(target) !== fieldFilter) {
     setFieldFilter("all", false);
   }
-  if (floorFilter !== "all") {
-    const tf = String(getNodeFloor(target));
-    if (floorFilter !== tf) {
-      floorFilter = tf;
-      populateFloorSelect();
-      const wasLocked = pivotLocked;
-      fitCamera(true);
-      pivotLocked = wasLocked;
-    }
+  const tf = getNodeFloor(target);
+  if (!selectedFloors[target.domain].has(tf)) {
+    selectedFloors[target.domain].add(tf);
+    syncFilterUI();
+    const wasLocked = pivotLocked;
+    fitCamera(true);
+    pivotLocked = wasLocked;
   }
   selectNode(target.id);
   zoom = Math.max(zoom, 0.56);
@@ -1763,8 +1827,7 @@ function focusTopic(id) {
     panX = 0;
     panY = 0;
   } else {
-    const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
-    const yShift = getYShift(isolatedFloor);
+    const yShift = getYShift();
     updateActivePivot(yShift);
     const p = project(target.x, target.y + yShift, target.z, stageW, stageH);
     panX += stageW / 2 - p.sx;
@@ -1915,8 +1978,28 @@ function setFieldFilter(val, refit = true) {
   if (refit) fitCamera(false);
   renderTopicList();
 }
-function setFloorFilter(val, refit = true) {
-  floorFilter = val;
+function toggleBuildingFloor(dom, fl, refit = true) {
+  const s = selectedFloors[dom];
+  if (fl === "all") {
+    ALL_FLOORS_ARR.forEach(i => s.add(i));
+  } else {
+    const idx = parseInt(fl, 10);
+    if (isNaN(idx) || idx < 0 || idx >= FLOOR_COUNT) return;
+    if (s.size === FLOOR_COUNT) {
+      // Transition from "All" -> start multi-select with this single floor
+      s.clear();
+      s.add(idx);
+    } else if (s.has(idx)) {
+      if (s.size === 1) {
+        // Removing last remaining floor restores All 11 so building stays populated
+        ALL_FLOORS_ARR.forEach(i => s.add(i));
+      } else {
+        s.delete(idx);
+      }
+    } else {
+      s.add(idx);
+    }
+  }
   syncFilterUI();
   if (refit) fitCamera(false);
   renderTopicList();
@@ -1941,7 +2024,7 @@ function setLabelMode(val) {
 document.getElementById("resetFiltersBtn").onclick = () => {
   domainFilter = "all";
   fieldFilter = "all";
-  floorFilter = "all";
+  ALL_FLOORS_ARR.forEach(i => { selectedFloors.HLD.add(i); selectedFloors.LLD.add(i); });
   stackOrder = "branch";
   colorBy = "field";
   labelMode = "auto";
@@ -2006,13 +2089,12 @@ function findNodeAt(clientX, clientY, isTouch) {
   const mx = clientX - rect.left;
   const my = clientY - rect.top;
   const { activeSet } = getVisibilityState();
-  const isolatedFloor = floorFilter !== "all" ? parseInt(floorFilter, 10) : null;
-  const yShift = getYShift(isolatedFloor);
+  const yShift = getYShift();
   updateActivePivot(yShift);
 
   let hit = null, bestZ = Infinity;
   NODES.forEach(n => {
-    const vis = isNodeVisible(n, isolatedFloor, activeSet);
+    const vis = isNodeVisible(n, activeSet);
     if (!vis.visible) return;
     const p = project(n.x, n.y + yShift, n.z, stageW, stageH);
     const baseHit = isTouch ? 24 : 15;
